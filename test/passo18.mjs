@@ -1,0 +1,20 @@
+import { JSDOM } from 'jsdom'; import fs from 'node:fs'
+const html=fs.readFileSync(process.env.HTML||new URL('../app/index.html',import.meta.url),'utf8'),J=fs.readFileSync(new URL('./demo.json',import.meta.url),'utf8')
+const w=new JSDOM(html,{runScripts:'dangerously',url:'http://localhost/',pretendToBeVisual:true,beforeParse(w){w.TextEncoder=TextEncoder;w.Blob=Blob;w.TextDecoder=TextDecoder;w.scrollTo=()=>{};w.confirm=()=>true;w.localStorage.setItem('turniDesktop1',J)}}).window
+const errs=[];w.addEventListener('error',e=>errs.push(e.message));await new Promise(r=>setTimeout(r,300));const E=x=>w.eval(x);let n=0,k=0;const ok=(t,c)=>{n++;if(c)k++;console.log(c?'✓':'✗',t)}
+E(`const p=S.staff[0];p.noNotti=true;p.no12=false;p.no12pref=true;p.pref='M';p.prefTurni=['8/20'];p.vincoli=[{tipo:'vincolo',turni:'tutti',giorni:[3],nota:'mercoledì no'}];p.post={pref:[],escl:['TRI']}`)
+const open=()=>E(`S.tab='personale';render();document.querySelector('[data-det="'+S.staff[0].id+'"]').click()`)
+const save=()=>E(`[...document.querySelectorAll('#modalBox button')].find(b=>b.textContent.trim()==='Salva').click()`)
+open();const txt=E(`document.querySelector('#modalBox').textContent`)
+ok('un solo elenco',/Esoneri, indisponibilità e preferenze/.test(txt)&&!/Esoneri e preferenze generali/.test(txt)&&!/Indisponibilità e preferenze ricorrenti/.test(txt)&&!E(`!!document.querySelector('#pdNoN')`))
+ok('postazioni per persona tolte',!/Postazioni \(piano/.test(txt))
+ok('5 righe (esonero notti, meglio no 12 h, mattini, 8/20, mercoledì)',E(`document.querySelectorAll('#pdV tr[data-v]').length`)===5)
+save();ok('salvare senza modifiche non cambia nulla',E(`(()=>{const p=S.staff[0];return p.noNotti&&p.no12pref&&p.pref==='M'&&JSON.stringify(p.prefTurni)==='["8/20"]'&&p.vincoli.length===1&&!p.no12})()`))
+open();E(`(()=>{const tr=document.querySelector('#pdV tr[data-v="0"]');tr.querySelector('[data-vdel]').click()})()`)
+E(`document.querySelector('#pdAddV').click()`);E(`(()=>{const rows=document.querySelectorAll('#pdV tr[data-v]');const tr=rows[rows.length-1];tr.querySelector('[data-f=tipo]').value='volentieri';tr.querySelector('[data-f=turni]').value='N12';tr.querySelector('[data-g="6"]').checked=true})()`)
+save();ok('tolto l\'esonero notti; aggiunto "volentieri N12 il sabato"',E(`(()=>{const p=S.staff[0];return !p.noNotti&&p.vincoli.some(v=>v.tipo==='volentieri'&&v.turni==='N12'&&v.giorni.includes(6))})()`))
+const sat=E(`daysOf(S.month).find(d=>dow(d)===6)`),N12=E(`T[S.cfg.ambienti.find(a=>!a.spot).id+'|N12']?'ok':''`)
+E(`S.staff[0].no12pref=false`);ok('volentieri non conta come "preferisce non"',E(`vincoliDi(S.staff[0],'${sat}',T[S.cfg.ambienti.find(a=>!a.spot).id+'|N12']).length`)===0&&E(`volentieriDi(S.staff[0],'${sat}',T[S.cfg.ambienti.find(a=>!a.spot).id+'|N12']).length`)===1)
+ok('postazione esclusa non più considerata',E(`canPost(S.staff[0],S.cfg.postazioni.find(x=>x.id==='TRI')||S.cfg.postazioni[0])`)===E(`!postMiss(S.staff[0],S.cfg.postazioni.find(x=>x.id==='TRI')||S.cfg.postazioni[0]).length`))
+E(`S.tab='personale';render()`);ok('riepilogo "In breve"',/preferisce/.test(E('document.body.textContent')))
+console.log(`${k}/${n}`,errs.length?errs:'')

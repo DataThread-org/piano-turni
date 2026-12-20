@@ -1,0 +1,43 @@
+# Bozza per il catalogo Developers Italia: da validare con https://publiccode-editor.developers.italia.it prima di pubblicare
+publiccodeYmlVersion: "0.4"
+name: Piano Turni
+url: "https://github.com/DataThread-org/piano-turni"
+landingURL: "https://turni.datathread.org"
+softwareVersion: "1.0.0-beta.1"
+releaseDate: "2027-01-01"
+platforms:
+  - web
+categories:
+  - workforce-management
+  - resource-management
+developmentStatus: beta
+softwareType: "standalone/web"
+description:
+  it:
+    shortDescription: Piano turni del reparto per la caposala; i dati restano sul computer.
+    longDescription: >
+      Piano Turni aiuta la caposala a preparare il piano mensile dei turni del reparto.
+      Genera una bozza che rispetta riposi, notti, ore del contratto, competenze ed esigenze
+      del personale, segnala ciò che va corretto, distribuisce le postazioni del giorno,
+      misura l'equità di notti, festivi e fine settimana nell'anno ed esporta l'Excel per il
+      reparto. È un'app web installabile che funziona senza rete: tutti i dati restano in un
+      file sul computer della caposala, senza server, account o invio di dati.
+    features:
+      - Generatore della bozza mensile con regole configurabili
+      - Controlli su riposi, notti, ore e competenze
+      - Assenze, esigenze e cambi turno
+      - Postazioni del giorno
+      - Equità nell'anno
+      - Export Excel per il reparto e stampa
+legal:
+  license: EUPL-1.2
+  mainCopyrightOwner: DataThread
+  repoOwner: DataThread
+maintenance:
+  type: internal
+  contacts:
+    - name: Stefano Perotti
+localisation:
+  localisationReady: false
+  availableLanguages:
+    - it

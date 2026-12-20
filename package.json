@@ -1,0 +1,15 @@
+{
+  "name": "piano-turni",
+  "version": "1.0.0-beta.1",
+  "private": true,
+  "description": "Piano Turni: piano turni del reparto per la caposala, i dati restano sul computer",
+  "license": "EUPL-1.2",
+  "type": "module",
+  "scripts": {
+    "test": "node test/run-all.mjs",
+    "serve": "npx --yes http-server app -p 8080 -c-1"
+  },
+  "devDependencies": {
+    "jsdom": "^25.0.0"
+  }
+}

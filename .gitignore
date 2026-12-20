@@ -1,0 +1,8 @@
+node_modules/
+*.zip
+# mai dati reali di un reparto nel repository
+*.json
+!package.json
+!package-lock.json
+!test/demo.json
+!app/manifest.webmanifest
