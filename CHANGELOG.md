@@ -2,6 +2,17 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/). Versioni: [SemVer](https://semver.org/lang/it/).
 
+## [Non pubblicata]
+
+### Aggiunto
+- Assenze ed esigenze: filtri per persona, tipo, periodo e stato; ordinamento con un clic sull'intestazione.
+- Copertura: cella gialla quando ci sono più persone del necessario (Mese e Servizi).
+- Tipo di assenza «Congedo di paternità» (PAT), presente anche in Anno ed equità.
+
+### Corretto
+- Mese: dopo una modifica la tabella resta nella posizione in cui era.
+- Mese, colonna Fest: tra i giorni «a casa» contano anche ferie e altre assenze, quindi a mese completo il totale è uguale per tutti.
+
 ## [1.0.0] - 2026-12-25
 
 Prima versione pubblica, derivata dalla versione desktop usata in prova in un pronto soccorso (novembre-dicembre 2026).

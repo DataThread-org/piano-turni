@@ -66,7 +66,10 @@ table.grid{border-collapse:separate;border-spacing:0;user-select:none}
 .grid tr.cov td{font-size:10.5px;background:#fafbfb;color:#4a5a62;font-weight:500}
 .grid tr.cov td.nm{font-style:italic;background:#fafbfb}
 .grid td.gap{background:#fbd5d5!important;color:#8e1b1b;font-weight:700}
+.thord{background:none;border:0;padding:0;font:inherit;font-weight:700;color:inherit;cursor:pointer}
+.lfiltri select.on{border-color:var(--pri);font-weight:700}
 .grid td.okc{color:#7a9a88}
+.grid td.over{background:#fff176!important;color:#5f4b00;font-weight:700}
 .grid td.tot{font-weight:600;background:#fafbfb}
 .grid td.neg{color:var(--bad)} .grid td.pos{color:#1b5e20}
 .legend{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px;font-size:11.5px;color:#4a5a62}
@@ -297,7 +300,8 @@ function defaultConfig(){return{
     {cod:'ASP',nome:'Aspettativa maternità / paternità',valorizza:false,colore:'#f8bbd0',codRep:'PR',obbligatoria:true},
     {cod:'CO',nome:'Corso / formazione',valorizza:true,colore:'#e6e6e6',codRep:'PR'},
     {cod:'REC',nome:'Recupero ore',valorizza:false,colore:'#e0f2f1',codRep:'PR'},
-    {cod:'MAT',nome:'Maternità',valorizza:true,colore:'#fce4ec',codRep:'PR'}],
+    {cod:'MAT',nome:'Maternità',valorizza:true,colore:'#fce4ec',codRep:'PR'},
+    {cod:'PAT',nome:'Congedo di paternità',valorizza:true,colore:'#c5cae9',codRep:'PR',obbligatoria:true}],
   regole:{
     riposo:{on:true,v:11,grav:'b',nome:'Riposo minimo tra due turni (ore)',nota:'D.Lgs. 66/2003 art. 7: 11 ore consecutive ogni 24'},
     smonto:{on:true,grav:'b',nome:'Smonto obbligatorio dopo la notte',nota:'Il giorno dopo una notte non si lavora'},
@@ -613,11 +617,11 @@ function oreCell(cell,p,d){if(!cell)return 0;const extra=Number(cell.x?.oreCorso
   return extra+(p.ptTipo==='verticale'?(S.cfg.oreGiorno||7.2):(S.cfg.oreGiorno||7.2)*p.pct/100)}
 /** Domeniche e festivi del mese che una persona può lavorare (regola "a riposo almeno %"). Infinity se la regola è spenta. */
 function festMax(mo){const r=S.cfg.regole.festiviRiposo;if(!r?.on)return Infinity;const n=daysOf(mo).filter(isHol).length;return n-Math.ceil(n*(Number(r.v)||0)/100)}
-function stats(p,days){const s={ore:0,notti:0,we:new Set(),M:0,P:0,R:0,lunghi:0,n12:0,fest:0,festH:0,festCasa:0,abs:{}};
+function stats(p,days){const s={ore:0,notti:0,we:new Set(),M:0,P:0,R:0,lunghi:0,n12:0,fest:0,festH:0,festCasa:0,festAss:0,abs:{}};
   for(const d of days){const c=getC(p.id,d);if(!c)continue;s.ore+=oreCell(c,p,d);const t=turnoOf(c);
     if(t){if(t.lungo)s.n12++;if(t.notte)s.notti++;else if(t.lungo)s.lunghi++;else if(toMin(t.inizio)<12*60)s.M++;else s.P++;
       if([0,6].includes(dow(d))){const sat=dow(d)===6?d:addD(d,-1);s.we.add(sat)} if(FEST(d))s.fest++;if(isHol(d))s.festH++}
-    else{s.abs[c.c]=(s.abs[c.c]||0)+1;if(c.c==='R')s.R++;if(isHol(d)&&(c.c==='R'||c.c==='S'))s.festCasa++}}
+    else{s.abs[c.c]=(s.abs[c.c]||0)+1;if(c.c==='R')s.R++;if(isHol(d)){s.festCasa++;if(c.c!=='R'&&c.c!=='S')s.festAss++}}}
   s.ore=Math.round(s.ore*10)/10;s.weN=s.we.size;return s}
 
 // ---------- vincoli e preferenze personali ----------
@@ -734,6 +738,9 @@ function validate(month=S.month){
 }
 
 /** Presenze del giorno nei servizi a presenza fissa (il PS): i turni a richiesta (OBI, PS pediatrico) non contano. */
+/** Più persone del necessario? Solo nei servizi con un fabbisogno impostato (non in quelli a richiesta, che hanno una quota). */
+const conFabbisogno=a=>!a.spot&&a.turni.some(t=>needOf(a,t.cod,'feriale')||needOf(a,t.cod,'festivo'));
+const oltre=(a,have,need)=>have>need&&conFabbisogno(a);
 const presenzeDi=d=>S.staff.filter(p=>{const t=turnoOf(getC(p.id,d));return t&&!A[t.amb]?.spot}).length;
 /** Quota mensile dei servizi a richiesta: turni chiesti dall'altro reparto e turni assegnati. */
 const quotaDi=(m,amb)=>{const v=S.quote?.[m]?.[amb];return Number(v!=null&&v!==''?v:(A[amb]?.quota||0))};
@@ -992,7 +999,12 @@ function clearGenerated(from,to){for(const p of S.staff)for(let d=from;d<=to;d=a
 const TABS=[['mese','Mese (gruppo)'],['servizi','Servizi'],['persona','Persona'],['assenze','Assenze ed esigenze'],['sale','Sale del giorno'],['anno','Anno ed equità'],['personale','Personale'],['impostazioni','Impostazioni']];
 function toast(m,err){const t=document.createElement('div');t.className='toast'+(err?' err':'');t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),err?5000:2600)}
 const $=s=>document.querySelector(s);
-function render(){index();
+let ULTIMA_VISTA='';
+/** Ridisegna la scheda. Se scheda e mese non cambiano, la tabella e la pagina restano dove le ha lasciate la caposala. */
+function render(){const vista=S.tab+'|'+S.month,g0=vista===ULTIMA_VISTA?document.querySelector('#main .gridwrap'):null,pos=vista===ULTIMA_VISTA?{x:g0?.scrollLeft||0,y:g0?.scrollTop||0,py:window.scrollY}:null;
+  ULTIMA_VISTA=vista;disegna();
+  if(pos){const g=document.querySelector('#main .gridwrap');if(g){g.scrollLeft=pos.x;g.scrollTop=pos.y}if(S.tab!=='mese'&&pos.py)window.scrollTo(0,pos.py)}}
+function disegna(){index();
   $('#unitName').textContent=`${S.cfg.struttura} · ${S.cfg.profilo}`;
   $('#mLabel').textContent=mLabel(S.month);
   const st=S.status[S.month]||'bozza';$('#status').className='badge '+(st==='pubblicato'?'b-pub':'b-draft');$('#status').textContent=st==='pubblicato'?'Definitivo':st==='da_approvare'?'Da approvare':'Bozza';
@@ -1042,16 +1054,17 @@ const xDesc=x=>Object.keys(XV).filter(k=>x[k]).map(k=>XV[k][1]+(k==='corso'?` ($
 const rotTag=p=>{const r=S.rot?.[S.month]?.[p.id];return r?` <span class="pill" style="padding:0 4px;font-size:9px;background:${A[r]?.colore||'#9e9e9e'};color:#fff">${esc(A[r]?.nome||r)}</span>`:''};
 function vMese(m,al){
   const days=daysOf(S.month),next=daysOf(shiftM(S.month,1)).slice(0,6);
+  const nHol=days.filter(isHol).length;
   const alMap={};for(const x of al)if(x.pid)(alMap[x.pid+'|'+x.d]=alMap[x.pid+'|'+x.d]||[]).push(x);
   const monthAl={};for(const x of al)if(x.pid&&x.d===S.month)(monthAl[x.pid]=monthAl[x.pid]||[]).push(x);
-  const head=`<tr><th class="nm">Personale <small>%</small></th>${days.map(d=>`<th class="${isHol(d)?'hol':isFest(d)?'we':''}" title="${esc(FEST(d)||'')}">${GG[dow(d)]}<br>${Number(d.slice(8))}</th>`).join('')}${next.map(d=>`<th class="nxt ${isFest(d)?'we':''}">${GG[dow(d)]}<br>${Number(d.slice(8))}/${Number(d.slice(5,7))}</th>`).join('')}<th title="Ore programmate">Ore</th><th title="Ore da contratto">Contr.</th><th title="Saldo">Saldo</th><th title="Mattini (turni brevi del mattino)">M</th><th title="Pomeriggi (turni brevi del pomeriggio)">P</th><th title="Notti">N</th><th title="Riposi (R)">R</th><th title="Domeniche e festivi lavorati (tra parentesi: a casa)">Fest</th><th title="Fine settimana lavorati">WE</th></tr>`;
+  const head=`<tr><th class="nm">Personale <small>%</small></th>${days.map(d=>`<th class="${isHol(d)?'hol':isFest(d)?'we':''}" title="${esc(FEST(d)||'')}">${GG[dow(d)]}<br>${Number(d.slice(8))}</th>`).join('')}${next.map(d=>`<th class="nxt ${isFest(d)?'we':''}">${GG[dow(d)]}<br>${Number(d.slice(8))}/${Number(d.slice(5,7))}</th>`).join('')}<th title="Ore programmate">Ore</th><th title="Ore da contratto">Contr.</th><th title="Saldo">Saldo</th><th title="Mattini (turni brevi del mattino)">M</th><th title="Pomeriggi (turni brevi del pomeriggio)">P</th><th title="Notti">N</th><th title="Riposi (R)">R</th><th title="Domeniche e festivi del mese: ${nHol}, uguali per tutti. Il primo numero sono quelli lavorati dalla persona, tra parentesi quelli a casa (riposo, smonto, ferie e altre assenze)">Fest</th><th title="Fine settimana lavorati">WE</th></tr>`;
   const list=S.staff.filter(p=>!S.filterAmb||p.ambienti.includes(S.filterAmb));
   let body='';
   for(const p of list){const st=stats(p,days),delta=Math.round((st.ore-contratto(p))*10)/10,ma=(monthAl[p.id]||[]).filter(x=>!x.acc);
     body+=`<tr><td class="nm" title="${esc(ma.map(x=>x.msg).join('\n'))}"><a href="#" data-person="${p.id}" style="color:inherit;text-decoration:none">${esc(nameOf(p))}</a>${rotTag(p)}<small>${p.pct}%${p.comp.includes('triage')?' · T':''}${p.comp.includes('pediatria')?' · Ped':''}${p.noNotti?' · no N':''}</small>${ma.length?' <span class="pill p-warn" style="padding:0 5px">!</span>':''}</td>`;
     for(const d of days)body+=cellHtml(p,d,alMap,true);
     for(const d of next)body+=cellHtml(p,d,alMap,false);
-    body+=`<td class="tot">${st.ore}</td><td class="tot">${contratto(p)}</td><td class="tot ${delta<-S.cfg.tolleranzaOre?'neg':delta>S.cfg.tolleranzaOre?'neg':''}">${delta>0?'+':''}${delta}</td><td class="tot">${st.M}</td><td class="tot">${st.P}</td><td class="tot">${st.notti}</td><td class="tot">${st.R}</td><td class="tot" title="${st.festH} lavorati, ${st.festCasa} a casa">${st.festH}<small class="muted">(${st.festCasa})</small></td><td class="tot">${st.weN}</td></tr>`}
+    body+=`<td class="tot">${st.ore}</td><td class="tot">${contratto(p)}</td><td class="tot ${delta<-S.cfg.tolleranzaOre?'neg':delta>S.cfg.tolleranzaOre?'neg':''}">${delta>0?'+':''}${delta}</td><td class="tot">${st.M}</td><td class="tot">${st.P}</td><td class="tot">${st.notti}</td><td class="tot">${st.R}</td><td class="tot" title="Domeniche e festivi del mese: ${nHol}. Lavorati ${st.festH}, a casa ${st.festCasa}${st.festAss?` (di cui ${st.festAss} in ferie o altra assenza)`:''}${nHol-st.festH-st.festCasa>0?`, ancora da pianificare ${nHol-st.festH-st.festCasa}`:''}">${st.festH}<small class="muted">(${st.festCasa})</small></td><td class="tot">${st.weN}</td></tr>`}
   // righe di copertura per servizio/turno (la "Cosa manca?" dell'Excel)
   const NT=9;
   // medie del gruppo per mattini, pomeriggi e riposi (equità tra chi non fa le 12 ore)
@@ -1062,11 +1075,11 @@ function vMese(m,al){
   for(const a of S.cfg.ambienti){if(S.filterAmb&&S.filterAmb!==a.id)continue;
     for(const t of a.turni){body+=`<tr class="cov"><td class="nm"><span class="ambtag" style="background:${a.colore}"></span>${esc(a.nome)} · ${esc(t.cod)}</td>`;
       for(const d of [...days,...next]){const need=needOf(a,t.cod,isFest(d)?'festivo':'feriale');let have=0;for(const p of S.staff){const c=getC(p.id,d);if(c&&c.a===a.id&&c.c===t.cod)have++}
-        const g=have<need;
-        body+=`<td class="${!need?'':g?'gap':'okc'} ${days.includes(d)?'':'nxt'}" title="${have} su ${need}">${need?have+'/'+need:a.spot&&have?have:''}</td>`}
+        const g=have<need,o=oltre(a,have,need);
+        body+=`<td class="${g?'gap':o?'over':need?'okc':''} ${days.includes(d)?'':'nxt'}" title="${have} su ${need}${o?`: ${have-need} in più del necessario`:''}">${need||o?have+'/'+need:a.spot&&have?have:''}</td>`}
       body+=`<td colspan="${NT}"></td></tr>`}}
   const presenze=days.map(presenzeDi),objP=d=>Number(isFest(d)?R('presenze')?.vf:R('presenze')?.v)||0;
-  body+=`<tr class="cov"><td class="nm"><b>Presenze PS del giorno</b></td>${presenze.map((n,i)=>{const o=objP(days[i]);return `<td class="${o?(n<o?'gap':'okc'):''}" title="${o?n+' su '+o:n}">${n}</td>`}).join('')}<td colspan="${next.length+NT}"></td></tr>`;
+  body+=`<tr class="cov"><td class="nm"><b>Presenze PS del giorno</b></td>${presenze.map((n,i)=>{const o=objP(days[i]);return `<td class="${o?(n<o?'gap':n>o?'over':'okc'):''}" title="${o?n+' su '+o+(n>o?`: ${n-o} in più del necessario`:''):n}">${n}</td>`}).join('')}<td colspan="${next.length+NT}"></td></tr>`;
   const gaps=al.filter(x=>x.rule==='copertura'&&!x.acc).length,bad=al.filter(x=>x.grav==='b'&&x.rule!=='copertura'&&!x.acc).length,warn=al.filter(x=>x.grav==='w'&&!x.acc).length;
   m.innerHTML=`
   <div class="bar">
@@ -1084,7 +1097,8 @@ function vMese(m,al){
   <div class="legend">${S.cfg.ambienti.map(a=>`<span><i style="background:${a.colore}"></i>${esc(a.nome)}: ${a.turni.map(t=>`${esc(t.cod)} ${t.inizio}-${t.fine}`).join(', ')}</span>`).join('')}
   ${S.cfg.assenze.map(x=>`<span><i style="background:${x.colore}"></i>${esc(x.cod==='S'?'\\':x.cod)} ${esc(x.nome)}</span>`).join('')}
   <span><i style="background:${S.cfg.evidenzia?.esigenze||'#9fd8ff'}"></i>esigenza della persona</span>${(S.cfg.voci||[]).map(v=>`<span>${v.colore?`<i style="background:${v.colore}"></i>`:''}${esc(v.sigla)} ${esc(v.nome)}</span>`).join('')}
-  <span>bordo viola = richiesta di assenza da valutare · sottolineato = bloccato · grigio = proposto dal generatore · triangolo rosso/arancio = avviso</span></div>`;
+  <span>bordo viola = richiesta di assenza da valutare · sottolineato = bloccato · grigio = proposto dal generatore · triangolo rosso/arancio = avviso</span>
+  <span><i style="background:#fbd5d5"></i>copertura: persone mancanti</span><span><i style="background:#fff176"></i>copertura: più persone del necessario</span></div>`;
   $('#fAmb').onchange=e=>{S.filterAmb=e.target.value;render()};
   m.querySelectorAll('[data-quota]').forEach(i=>i.onchange=()=>{S.quote=S.quote||{};(S.quote[S.month]=S.quote[S.month]||{})[i.dataset.quota]=Number(i.value)||0;save();render()});
   m.querySelectorAll('[data-open]').forEach(x=>x.onclick=openSide);
@@ -1233,7 +1247,7 @@ function vServizi(m,al){
   for(const a of S.cfg.ambienti){grid+=`<tr class="cat"><td class="nm"><span class="ambtag" style="background:${a.colore}"></span>${esc(a.nome)}</td><td colspan="${days.length}"></td></tr>`;
     for(const t of a.turni){grid+=`<tr><td class="nm">${esc(t.cod)} <small>${t.inizio}-${t.fine}</small></td>`;
       for(const d of days){const need=needOf(a,t.cod,isFest(d)?'festivo':'feriale'),ws=who(d,a.id,t.cod);
-        grid+=`<td class="${ws.length<need?'gap':''} ${isHol(d)?'hol':isFest(d)?'we':''}" title="${esc(ws.map(nameOf).join('\n'))}" style="cursor:pointer" data-day="${d}">${ws.length}/${need}</td>`}
+        grid+=`<td class="${ws.length<need?'gap':oltre(a,ws.length,need)?'over':''} ${isHol(d)?'hol':isFest(d)?'we':''}" title="${esc(ws.map(nameOf).join('\n'))}" style="cursor:pointer" data-day="${d}">${ws.length}/${need}</td>`}
       grid+='</tr>'}
     if(PG().on&&a.id===PG().amb&&(S.cfg.postazioni||[]).length){grid+=`<tr class="cat"><td class="nm" style="padding-left:14px">↳ per postazione (sale del giorno)</td><td colspan="${days.length}"></td></tr>`;
       for(const x of S.cfg.postazioni){grid+=`<tr><td class="nm" style="padding-left:14px"><span class="ambtag" style="background:${x.colore}"></span>${esc(x.nome)}</td>`;
@@ -1306,12 +1320,33 @@ function decidi(id,esito){const a=S.absences.find(x=>x.id===id);if(!a)return;
   if(esito==='rifiutata'){const m=prompt('Motivo del rifiuto (nota per te, facoltativa):','');if(m===null)return;a.motivo=m}
   snapshot();const imp=impatto(a);a.stato=esito;a.decisa=new Date().toISOString().slice(0,10);applyAbsences();save();render();
   toast(esito==='approvata'?(imp.togli.length?`Approvata: tolti ${imp.togli.length} turni${imp.scopre.length?', ora ci sono turni scoperti (vedi Avvisi)':''}`:'Approvata'):'Rifiutata')}
+/** Elenchi di assenze ed esigenze: filtri e ordinamento scelti dalla caposala (restano finché l'app è aperta). */
+const LISTE={abs:{pid:'',type:'',stato:'',per:'',sort:'data',dir:-1},wish:{pid:'',type:'',stato:'',per:'',sort:'data',dir:1}};
+const PERIODI=()=>[['','Tutte le date'],['mese',mLabel(S.month)],['oggi','Da oggi in poi'],['passate','Già passate']];
+const inPeriodo=(per,from,to)=>{if(!per)return true;const oggi=new Date().toISOString().slice(0,10);return per==='mese'?from.slice(0,7)<=S.month&&to.slice(0,7)>=S.month:per==='oggi'?to>=oggi:to<oggi};
+function filtraLista(k,righe){const f=LISTE[k],cmp=(a,b)=>String(a).localeCompare(String(b),'it',{numeric:true,sensitivity:'base'});
+  return righe.filter(r=>(!f.pid||r.pid===f.pid)&&(!f.type||r.type===f.type)&&(!f.stato||r.stato===f.stato)&&inPeriodo(f.per,r.from,r.to))
+    .sort((a,b)=>f.dir*(f.sort==='data'?cmp(a.from,b.from):cmp(a[f.sort],b[f.sort]))||cmp(a.persona,b.persona)||cmp(a.from,b.from))}
+/** Barra dei filtri. Persone, tipi e stati proposti sono solo quelli presenti nell'elenco. */
+function barraFiltri(k,righe,n){const f=LISTE[k],uniq=(v,l)=>[...new Map(righe.map(r=>[r[v],r[l]])).entries()].sort((a,b)=>String(a[1]).localeCompare(String(b[1]),'it'));
+  const sel=(campo,tutti,voci)=>`<select data-lf="${k}|${campo}" class="${f[campo]?'on':''}" aria-label="${tutti}"><option value="">${tutti}</option>${voci.map(([v,l])=>`<option value="${esc(v)}" ${f[campo]===v?'selected':''}>${esc(l)}</option>`).join('')}</select>`;
+  for(const [c,l] of [['pid','persona'],['type','tipo'],['stato','statoL']])if(f[c]&&!righe.some(r=>r[c]===f[c]))f[c]='';
+  const attivi=f.pid||f.type||f.stato||f.per;
+  return `<div class="bar lfiltri">${sel('pid','Tutte le persone',uniq('pid','persona'))}${sel('type',k==='abs'?'Tutti i tipi':'Tutte le esigenze',uniq('type','tipo'))}${sel('per','Tutte le date',PERIODI().slice(1))}${sel('stato','Tutti gli stati',uniq('stato','statoL'))}<span class="muted">${attivi?`${n} di ${righe.length}`:righe.length}</span>${attivi?`<button data-lx="${k}">Togli i filtri</button>`:''}</div>`}
+const thOrd=(k,campo,l)=>{const f=LISTE[k],on=f.sort===campo;return `<th aria-sort="${on?(f.dir>0?'ascending':'descending'):'none'}"><button class="thord" data-ls="${k}|${campo}" title="Ordina per ${l.toLowerCase()}">${l} <span class="${on?'':'muted'}">${on?(f.dir>0?'▲':'▼'):'↕'}</span></button></th>`};
 function vAssenze(m){
   const opts=S.staff.map(p=>`<option value="${p.id}">${esc(nameOf(p))}</option>`).join('');
   const pend=S.absences.filter(a=>a.stato==='richiesta').sort((a,b)=>a.from.localeCompare(b.from));
   const lim=S.cfg.desiderata||{max:2,maxFestive:1};
   const troppe=pid=>{const mine=S.wishes.filter(w=>w.pid===pid&&w.date.startsWith(S.month));return mine.length>lim.max||mine.filter(w=>isHol(w.date)||(lim.sabato&&dow(w.date)===6)).length>lim.maxFestive};
   const sw=S.swDraft||{};
+  const STL={approvata:'approvata',richiesta:'da valutare',rifiutata:'rifiutata'},WSL={ok:'rispettata',no:'non rispettata',nd:'non ancora nel piano'};
+  const absTutte=S.absences.map(a=>({a,pid:a.pid,persona:nameOf(P_(a.pid)),type:a.type,tipo:AB[a.type]?.nome||a.type,from:a.from,to:a.to,stato:a.stato||'approvata',statoL:STL[a.stato||'approvata']}));
+  const wishTutte=S.wishes.map(w=>{const c=getC(w.pid,w.date),st=!c?'nd':wishMet(w,c)?'ok':'no';return{w,pid:w.pid,persona:nameOf(P_(w.pid)),type:w.type,tipo:wishLabel(w),from:w.date,to:w.date,stato:st,statoL:WSL[st]}});
+  // la barra toglie i filtri che non corrispondono più a niente: va preparata prima di filtrare
+  barraFiltri('abs',absTutte,0);barraFiltri('wish',wishTutte,0);
+  const absL=filtraLista('abs',absTutte),wishL=filtraLista('wish',wishTutte);
+  const vuota=(k,tot)=>`<tr><td colspan="5" class="muted">${tot?'Nessuna riga con questi filtri.':k==='abs'?'Nessuna assenza registrata.':'Nessuna esigenza registrata.'}</td></tr>`;
   m.innerHTML=`
   <p class="muted" style="margin:0 0 8px">Il personale continua a mandarti esigenze, richieste e cambi turno via email o a voce: qui li registri, l'app controlla le regole e li tiene in conto nel piano.</p>
   ${pend.length?`<div class="card" style="border-left:4px solid var(--warn)"><h3>Richieste da valutare (${pend.length})</h3>
@@ -1322,12 +1357,12 @@ function vAssenze(m){
   <div class="row">
   <div class="card"><h3>Registra un'assenza</h3>
    <form id="fAbs" class="form"><label>Persona<select name="pid">${opts}</select></label><label>Tipo<select name="type">${S.cfg.assenze.filter(x=>!x.removed&&!['R','S'].includes(x.cod)).map(x=>`<option value="${x.cod}">${esc(x.nome)}</option>`).join('')}</select></label><label>Dal<span class="dtw"><input type="text" class="dt" placeholder="gg/mm/aaaa" maxlength="10" inputmode="numeric" autocomplete="off" name="from" required value="${itD(S.month+'-01')}"><button type="button" class="dtb" title="Apri il calendario">📅</button></span></label><label>Al<span class="dtw"><input type="text" class="dt" placeholder="gg/mm/aaaa" maxlength="10" inputmode="numeric" autocomplete="off" name="to"><button type="button" class="dtb" title="Apri il calendario">📅</button></span></label><label>Stato<select name="stato"><option value="approvata">approvata</option><option value="richiesta">da valutare</option></select></label><label>Nota<input name="note" placeholder="es. email del 3/11"></label><button class="pri">Registra</button></form>
-   <p class="muted">Approvata = occupa e blocca le celle del periodo. Ferie, corsi e recuperi programmati nell'anno si inseriscono qui come approvati. L'aspettativa per maternità o paternità è sempre approvata.</p>
-   <table class="tb"><tr><th>Persona</th><th>Tipo</th><th>Periodo</th><th>Stato</th><th></th></tr>${S.absences.slice().sort((a,b)=>b.from.localeCompare(a.from)).map(a=>`<tr><td>${esc(nameOf(P_(a.pid)))}</td><td>${esc(AB[a.type]?.nome||a.type)}${a.note?`<div class="tiny muted">${esc(a.note)}</div>`:''}</td><td>${itD(a.from)} → ${itD(a.to)}</td><td>${STATO[a.stato||'approvata']}${a.motivo?`<div class="tiny muted">${esc(a.motivo)}</div>`:''}</td><td><button data-delabs="${a.id}">Elimina</button></td></tr>`).join('')}</table></div>
+   <p class="muted">Approvata = occupa e blocca le celle del periodo. Ferie, corsi e recuperi programmati nell'anno si inseriscono qui come approvati. L'aspettativa e il congedo di paternità sono sempre approvati.</p>
+   ${absTutte.length?barraFiltri('abs',absTutte,absL.length):''}<table class="tb" id="tAbs"><tr>${thOrd('abs','persona','Persona')}${thOrd('abs','tipo','Tipo')}${thOrd('abs','data','Periodo')}${thOrd('abs','statoL','Stato')}<th></th></tr>${absL.length?'':vuota('abs',absTutte.length)}${absL.map(({a})=>`<tr><td>${esc(nameOf(P_(a.pid)))}</td><td>${esc(AB[a.type]?.nome||a.type)}${a.note?`<div class="tiny muted">${esc(a.note)}</div>`:''}</td><td>${itD(a.from)} → ${itD(a.to)}</td><td>${STATO[a.stato||'approvata']}${a.motivo?`<div class="tiny muted">${esc(a.motivo)}</div>`:''}</td><td><button data-delabs="${a.id}">Elimina</button></td></tr>`).join('')}</table></div>
   <div class="card"><h3>Esigenze del personale</h3>
    <form id="fWish" class="form"><label>Persona<select name="pid">${opts}</select></label><label>Esigenza<select name="type">${Object.entries(WTYPE).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}<optgroup label="Un turno preciso">${[...new Set(S.cfg.ambienti.flatMap(a=>a.turni.map(t=>t.cod)))].map(cod=>`<option value="t:${esc(cod)}">Turno ${esc(cod)}</option>`).join('')}</optgroup></select></label><label>Giorno<span class="dtw"><input type="text" class="dt" placeholder="gg/mm/aaaa" maxlength="10" inputmode="numeric" autocomplete="off" name="date" required value="${itD(S.month+'-01')}"><button type="button" class="dtb" title="Apri il calendario">📅</button></span></label><label>Nota<input name="note"></label><button class="pri">Aggiungi</button></form>
    <p class="muted">Arrivano entro il ${S.cfg.scadenzaDesiderata||5} del mese prima: massimo ${lim.max} al mese, di cui ${lim.maxFestive} festiva. Non bloccano: il generatore prova a rispettarle e l'app segnala quelle non rispettate. Nella griglia il giorno è colorato di azzurro.</p>
-   <table class="tb"><tr><th>Persona</th><th>Esigenza</th><th>Giorno</th><th>Stato</th><th></th></tr>${S.wishes.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(w=>{const c=getC(w.pid,w.date),t=turnoOf(c);const ok=wishMet(w,c);return `<tr><td>${esc(nameOf(P_(w.pid)))}${w.date.startsWith(S.month)&&troppe(w.pid)?' <span class="pill p-warn" title="Più esigenze di quelle previste nel mese">oltre il limite</span>':''}</td><td>${esc(wishLabel(w))} ${esc(w.note||'')}</td><td>${fmtD(w.date)}</td><td>${c?(ok?'<span class="pill p-ok">rispettata</span>':'<span class="pill p-warn">non rispettata</span>'):'<span class="muted">—</span>'}</td><td><button data-delw="${w.id}">Elimina</button></td></tr>`}).join('')}</table></div></div>
+   ${wishTutte.length?barraFiltri('wish',wishTutte,wishL.length):''}<table class="tb" id="tWish"><tr>${thOrd('wish','persona','Persona')}${thOrd('wish','tipo','Esigenza')}${thOrd('wish','data','Giorno')}${thOrd('wish','statoL','Stato')}<th></th></tr>${wishL.length?'':vuota('wish',wishTutte.length)}${wishL.map(({w})=>{const c=getC(w.pid,w.date),t=turnoOf(c);const ok=wishMet(w,c);return `<tr><td>${esc(nameOf(P_(w.pid)))}${w.date.startsWith(S.month)&&troppe(w.pid)?' <span class="pill p-warn" title="Più esigenze di quelle previste nel mese">oltre il limite</span>':''}</td><td>${esc(wishLabel(w))} ${esc(w.note||'')}</td><td>${fmtD(w.date)}</td><td>${c?(ok?'<span class="pill p-ok">rispettata</span>':'<span class="pill p-warn">non rispettata</span>'):'<span class="muted">—</span>'}</td><td><button data-delw="${w.id}">Elimina</button></td></tr>`}).join('')}</table></div></div>
   <div class="card"><h3>Cambio turno chiesto dai colleghi</h3>
    <p class="muted">I colleghi ti scrivono il cambio che vogliono fare: inseriscilo qui, l'app controlla riposi, smonto, notti, ore e competenze per tutti e due. Se va bene lo applichi al piano (si annulla con Ctrl+Z).</p>
    <form id="fSw" class="form"><label>Chi cede il turno<select name="da">${S.staff.map(p=>`<option value="${p.id}" ${sw.da===p.id?'selected':''}>${esc(nameOf(p))}</option>`).join('')}</select></label>
@@ -1346,6 +1381,9 @@ function vAssenze(m){
   const ap=$('#swApply');if(ap)ap.onclick=()=>{const x=S.swDraft;if(!x.ev.ok&&!confirm('Il cambio non rispetta tutti i controlli. Applicarlo comunque?'))return;
     snapshot();swapApply(x);const{ev,...rest}=x;S.swaps.push({...rest,stato:'approvato',auto:false,email:true,deciso:new Date().toISOString().slice(0,10)});S.swDraft=null;save();render();toast('Cambio applicato al piano: ricordati di rimandare l\'Excel se il mese era già inviato')};
   const cc=$('#swCancel');if(cc)cc.onclick=()=>{S.swDraft=null;render()};
+  m.querySelectorAll('[data-lf]').forEach(x=>x.onchange=()=>{const [k,c]=x.dataset.lf.split('|');LISTE[k][c]=x.value;render()});
+  m.querySelectorAll('[data-lx]').forEach(x=>x.onclick=()=>{Object.assign(LISTE[x.dataset.lx],{pid:'',type:'',stato:'',per:''});render()});
+  m.querySelectorAll('[data-ls]').forEach(x=>x.onclick=()=>{const [k,c]=x.dataset.ls.split('|'),f=LISTE[k];if(f.sort===c)f.dir=-f.dir;else{f.sort=c;f.dir=1}render()});
   m.querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>decidi(b.dataset.ok,'approvata'));
   m.querySelectorAll('[data-ko]').forEach(b=>b.onclick=()=>decidi(b.dataset.ko,'rifiutata'));
   m.querySelectorAll('[data-delabs]').forEach(b=>b.onclick=()=>{snapshot();S.absences=S.absences.filter(a=>a.id!==b.dataset.delabs);applyAbsences();save();render()});
@@ -1572,7 +1610,7 @@ function vAnno(m){const Y=S.annoY||S.month.slice(0,4),cap=S.role==='caposala',me
       for(let d=a.from;d<=a.to;d=addD(d,1)){if(!d.startsWith(Y))continue;const unit=(S.cfg.assenze.find(x=>x.cod===cod)||{}).unita||'lav';if(unit==='lav'&&([0,6].includes(dow(d))||FEST(d)))continue;
         const n=unit==='ore'?(S.cfg.oreGiorno||7.2)*p.pct/100:1;if(a.stato==='richiesta')r.att+=n;else if(d<=today)r.god+=n;else r.prog+=n}}return r};
   const fmt=n=>Math.round(n*10)/10;
-  const shownT=types.filter(x=>x.spettanza||people.some(p=>{const r=absOf(p,x.cod);return r.god+r.prog+r.att>0}));
+  const shownT=types.filter(x=>x.spettanza||x.cod==='PAT'||people.some(p=>{const r=absOf(p,x.cod);return r.god+r.prog+r.att>0}));
   const absRows=(cap?S.staff:S.staff.filter(p=>p.id===me)).map(p=>`<tr data-pid="${p.id}"><td class="nm"><b>${esc(p.cognome)}</b> ${esc(p.nome)}</td>${shownT.map(x=>{const r=absOf(p,x.cod),sp=x.spettanza!=null&&x.spettanza!==''?Number(x.spettanza)+Number(p.saldi?.[Y]?.[x.cod]||0):null;
     const res=sp===null?null:sp-r.god-r.prog;return `<td style="text-align:center">${res===null?`<b>${fmt(r.god+r.prog)}</b>`:`<b style="color:${res<0?'var(--bad)':'inherit'}">${fmt(res)}</b><span class="tiny muted"> / ${fmt(sp)}</span>`}<div class="tiny muted">${fmt(r.god)} god.${r.prog?' · '+fmt(r.prog)+' progr.':''}${r.att?' · '+fmt(r.att)+' in attesa':''}</div></td>`}).join('')}</tr>`).join('');
   // equità

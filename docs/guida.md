@@ -23,6 +23,15 @@
   
   Quelli "da correggere" sui turni di una persona li rispetta anche il generatore.
 
+## Leggere il mese
+
+- **Copertura per servizio:** rosso = mancano persone, giallo = ce ne sono più del necessario. Il necessario è il fabbisogno scritto in Impostazioni.
+- **Fest:** per esempio `3(4)` = 3 domeniche o festivi lavorati e 4 a casa (riposo, smonto, ferie o altra assenza). A mese completo la somma è uguale per tutti; cambia quanti ne lavora ciascuno.
+
+## Assenze ed esigenze
+
+I due elenchi si filtrano per persona, tipo, periodo e stato. Un clic sull'intestazione di una colonna ordina l'elenco, un secondo clic inverte l'ordine.
+
 ## Salvataggio
 
 | Cosa | Come funziona |
