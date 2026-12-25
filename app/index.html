@@ -364,7 +364,7 @@ function blankState(nome){const n=new Date();
 const LS_KEY='turniDesktop1',LS_META='turniDesktopMeta';
 /** Versione dell'app (la stessa di package.json e di sw.js) e del formato del file .json.
     Si alza FILE_FORMAT solo quando un file nuovo non sarebbe letto correttamente da un'app più vecchia. */
-const APP_VERSION='1.0.0-beta.1',FILE_FORMAT=1;
+const APP_VERSION='1.0.0',FILE_FORMAT=1;
 /** Un file salvato da un'app più nuova non si apre: l'app vecchia potrebbe perdere dati sovrascrivendolo. */
 const tooNew=o=>!!o&&o.app==='turni-desktop'&&Number(o.versione||1)>FILE_FORMAT;
 const TOO_NEW_MSG=n=>`Il file ${n} è stato salvato con una versione più nuova di Piano Turni. Aggiorna l'app (chiudi e riapri con la rete) prima di aprirlo.`;

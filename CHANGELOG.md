@@ -2,7 +2,7 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/). Versioni: [SemVer](https://semver.org/lang/it/).
 
-## [1.0.0-beta.1] - non pubblicata
+## [1.0.0] - 2026-12-25
 
 Prima versione pubblica, derivata dalla versione desktop usata in prova in un pronto soccorso (novembre-dicembre 2026).
 

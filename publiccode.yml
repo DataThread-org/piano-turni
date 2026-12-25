@@ -3,14 +3,14 @@ publiccodeYmlVersion: "0.4"
 name: Piano Turni
 url: "https://github.com/DataThread-org/piano-turni"
 landingURL: "https://turni.datathread.org"
-softwareVersion: "1.0.0-beta.1"
-releaseDate: "2027-01-01"
+softwareVersion: "1.0.0"
+releaseDate: "2026-12-25"
 platforms:
   - web
 categories:
   - workforce-management
   - resource-management
-developmentStatus: beta
+developmentStatus: stable
 softwareType: "standalone/web"
 description:
   it:
