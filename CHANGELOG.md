@@ -2,6 +2,12 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/). Versioni: [SemVer](https://semver.org/lang/it/).
 
+## [Non pubblicata]
+
+### Aggiunto
+- Nome del file aperto, sempre visibile in alto.
+- Pulsante **Feedback**: prepara un'email che si rilegge e si spedisce dal proprio programma di posta. L'app continua a non inviare dati.
+
 ## [1.0.1] - 2026-12-25
 
 ### Aggiunto

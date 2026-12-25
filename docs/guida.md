@@ -45,6 +45,12 @@ I due elenchi si filtrano per persona, tipo, periodo e stato. Un clic sull'intes
 
 Con circa 50 persone il file cresce di circa 1 MB all'anno.
 
+Il nome del file aperto è sempre scritto in alto, accanto al reparto. Con un clic si apre la finestra 💾.
+
+## Inviare un feedback
+
+**✉ Feedback** prepara un'email con il tuo messaggio, la versione dell'app e il browser. La rileggi e la spedisci tu: l'app non invia niente da sola. Non scrivere nomi di colleghi o dati sulla salute.
+
 ## Aggiornamenti
 
 Quando esce una versione nuova compare «È disponibile una nuova versione di Piano Turni». **Aggiorna ora** salva nel file e ricarica l'app; **Più tardi** la lascia per la prossima apertura. La versione in uso è scritta accanto al nome, in alto a sinistra.

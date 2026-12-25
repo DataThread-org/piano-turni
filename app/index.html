@@ -20,6 +20,7 @@ header{display:flex;align-items:center;gap:10px;padding:8px 14px;background:var(
 header .brand{font-weight:700;font-size:16px}
 header .unit{opacity:.9;max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 header button{padding:5px 8px}
+header button.fname{max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-style:dashed}
 header .month{display:flex;align-items:center;gap:6px;margin-left:8px}
 header .month b{min-width:130px;text-align:center;text-transform:capitalize}
 header .month button{background:rgba(255,255,255,.15);color:#fff;border:0;width:28px}
@@ -177,6 +178,7 @@ sup.xm{font-size:8px;color:#b71c1c;margin-left:1px;font-weight:700}
 <header>
   <div class="brand">Piano Turni <small id="appVer" style="font-weight:400;opacity:.8"></small></div>
   <div class="unit" id="unitName"></div>
+  <button id="fileName" class="fname"></button>
   <div class="month"><button id="mPrev" title="Mese precedente">‹</button><b id="mLabel"></b><button id="mNext" title="Mese successivo">›</button></div>
   <span id="status" class="badge"></span>
   <span class="sp"></span>
@@ -186,6 +188,7 @@ sup.xm{font-size:8px;color:#b71c1c;margin-left:1px;font-weight:700}
   <button id="bExport">Esporta Excel</button>
   <button id="bPrint">Stampa</button>
   <button id="bPub">Segna come definitivo</button>
+  <button id="bFeed" title="Segnala un problema o proponi un'idea">✉ Feedback</button>
   <button id="bFile" title="Dove sono salvati i dati, backup, copie">💾 <span id="saveSt">…</span></button>
 </header>
 <nav id="tabs"></nav>
@@ -402,6 +405,25 @@ async function dailyBackup(json){if(!FS.dir)return;const today=new Date().toISOS
     list.sort();const lim=addD(today,-60),keptMonth=new Set();
     for(const [d,n] of list){if(d>=lim)continue;const mo=d.slice(0,7);if(!keptMonth.has(mo)){keptMonth.add(mo);continue}try{await FS.dir.removeEntry(n)}catch(e){}}}
   catch(e){toast('Copia giornaliera non riuscita: '+((e&&e.message)||e),true)}}
+// ---------- feedback ----------
+/* L'app non invia niente: prepara un'email che la caposala rilegge e spedisce dal suo programma di posta.
+   Nel testo entrano solo versione, browser e scheda aperta, mai dati del reparto. */
+const FEEDBACK_EMAIL='info@datathread.org';
+const FEED_TIPI={problema:'Un problema',idea:'Un\'idea o una richiesta',uso:'Uso l\'app nel mio reparto',altro:'Altro'};
+function feedTesto(tipo,testo){const ua=navigator.userAgent,b=(ua.match(/Edg\/[\d]+/)||ua.match(/Firefox\/[\d]+/)||ua.match(/Chrome\/[\d]+/)||['altro browser'])[0].replace('Edg/','Edge ').replace('/',' ');
+  return `${testo.trim()}\n\n---\nTipo: ${FEED_TIPI[tipo]}\nPiano Turni ${APP_VERSION} · ${b} · ${IS_APP()?'app installata':WEB?'sito':'file locale'} · scheda ${S.tab}`}
+function openFeedback(){$('#modalBox').classList.remove('wide');$('#modalBox').innerHTML=`<h3>Invia un feedback</h3>
+   <p class="muted">L'app prepara un'email per gli sviluppatori: la rileggi e la spedisci tu. Dal reparto non parte nessun dato.</p>
+   <div class="form" style="display:block"><label style="display:block">Di cosa si tratta<select id="fbTipo">${Object.entries(FEED_TIPI).map(([k,l])=>`<option value="${k}">${esc(l)}</option>`).join('')}</select></label>
+   <label style="display:block;margin-top:8px">Racconta cosa è successo o cosa vorresti<textarea id="fbTesto" rows="7" style="width:100%;box-sizing:border-box;font:inherit"></textarea></label></div>
+   <p class="tiny" style="color:var(--bad)"><b>Non scrivere nomi di colleghi, malattie o altri dati personali.</b> Se alleghi un'immagine, copri i nomi.</p>
+   <p class="tiny muted">Se il programma di posta non si apre, premi "Copia il testo" e scrivi a <b>${FEEDBACK_EMAIL}</b>.</p>
+   <div class="bar"><span style="flex:1"></span><button id="fbX">Chiudi</button><button id="fbCopia">Copia il testo</button><button class="pri" id="fbMail">Prepara l'email</button></div>`;
+  $('#modal').classList.add('open');$('#fbTesto').focus();$('#fbX').onclick=()=>$('#modal').classList.remove('open');
+  const leggi=()=>{const t=$('#fbTesto').value;if(!t.trim()){toast('Scrivi prima il messaggio',true);return null}return feedTesto($('#fbTipo').value,t)};
+  $('#fbCopia').onclick=async()=>{const t=leggi();if(!t)return;try{await navigator.clipboard.writeText(t);toast(`Testo copiato: incollalo in un'email a ${FEEDBACK_EMAIL}`)}catch(e){$('#fbTesto').value=t;$('#fbTesto').select();toast('Copia automatica non riuscita: il testo è selezionato, premi Ctrl+C',true)}};
+  $('#fbMail').onclick=()=>{const t=leggi();if(!t)return;const u=feedUrl($('#fbTipo').value,t);if(u.length>1900)return toast('Il testo è troppo lungo per aprire la posta: usa "Copia il testo"',true);const a=document.createElement('a');a.href=u;a.click()}}
+const feedUrl=(tipo,t)=>`mailto:${FEEDBACK_EMAIL}?subject=${encodeURIComponent('Piano Turni: '+FEED_TIPI[tipo])}&body=${encodeURIComponent(t.replace(/\n/g,'\r\n'))}`;
 // ---------- app installabile (quando la pagina è servita da un indirizzo web) ----------
 let INSTALL=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();INSTALL=e});
 window.addEventListener('appinstalled',()=>{INSTALL=null;toast('App installata: da ora aprila dall\'icona sul desktop o dal menu Start')});
@@ -497,7 +519,9 @@ function uploadCopy(){const i=document.createElement('input');i.type='file';i.ac
     const d=unwrap(o);if(!d)return toast('Il file non contiene dati dei turni',true);
     if(!confirm(`Sostituire i dati attuali con quelli di ${f.name}${o.salvato?' (salvati il '+new Date(o.salvato).toLocaleString('it-IT')+')':''}?`))return;
     applyData(d);save();render();$('#modal').classList.remove('open');toast('Dati caricati da '+f.name)};i.click()}
-function saveBadge(){const b=$('#bFile'),t=$('#saveSt');if(!b||!t)return;b.classList.remove('ko','warn');const hm=d=>d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
+/** Nome del file aperto, sempre visibile in alto. Un clic apre la finestra 💾. */
+function fileBadge(){const n=$('#fileName');if(!n)return;n.textContent='📄 '+(FS.file?FS.file.name:'nessun file');n.title=FS.file?`File aperto: ${FS.file.name}`:'Nessun file collegato: i dati sono solo in questo browser';n.onclick=()=>$('#bFile').click()}
+function saveBadge(){fileBadge();const b=$('#bFile'),t=$('#saveSt');if(!b||!t)return;b.classList.remove('ko','warn');const hm=d=>d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
   if(FS.file&&FS.need){t.textContent='Riapri il file';b.classList.add('warn');b.title=`Clic per dare il permesso di salvare in ${FS.file.name}`}
   else if(FS.file&&FS.lastErr){t.textContent='Errore di salvataggio';b.classList.add('ko');b.title=FS.lastErr}
   else if(FS.file){t.textContent=FS.dirty?'Salvataggio…':FS.last?'Salvato alle '+hm(FS.last):'File collegato';b.title=`Dati in ${FS.file.name}${FS.dir?' · copie giornaliere in '+FS.dir.name+(FS.needDir?' (copia di oggi non fatta: apri 💾)':''):''}`}
@@ -2002,7 +2026,7 @@ document.addEventListener('submit',e=>{const bad=[...e.target.querySelectorAll('
 $('#mPrev').onclick=()=>{S.month=shiftM(S.month,-1);closePicker();save();render()};
 $('#mNext').onclick=()=>{S.month=shiftM(S.month,1);closePicker();save();render()};
 $('#tabs').onclick=e=>{const k=e.target.dataset?.tab;if(k){S.tab=k;closePicker();render()}};
-$('#bUndo').onclick=undo;$('#bGen').onclick=openGenerate;$('#bAlerts').onclick=()=>{$('#side').classList.contains('open')?$('#side').classList.remove('open'):openSide()};
+$('#bFeed').onclick=openFeedback;$('#bUndo').onclick=undo;$('#bGen').onclick=openGenerate;$('#bAlerts').onclick=()=>{$('#side').classList.contains('open')?$('#side').classList.remove('open'):openSide()};
 $('#sideClose').onclick=()=>$('#side').classList.remove('open');$('#showAcc').onchange=e=>{S.showAcc=e.target.checked;render()};
 $('#bExport').onclick=()=>exportXls();$('#bPrint').onclick=()=>printTurni();$('#bPub').onclick=publish;
 $('#modal').onclick=e=>{if(e.target.id==='modal')$('#modal').classList.remove('open')};
