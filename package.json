@@ -1,6 +1,6 @@
 {
   "name": "piano-turni",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Piano Turni: piano turni del reparto per la caposala, i dati restano sul computer",
   "license": "EUPL-1.2",

@@ -2,7 +2,7 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/). Versioni: [SemVer](https://semver.org/lang/it/).
 
-## [Non pubblicata]
+## [1.0.1] - 2026-12-25
 
 ### Aggiunto
 - Assenze ed esigenze: filtri per persona, tipo, periodo e stato; ordinamento con un clic sull'intestazione.

@@ -3,7 +3,7 @@
    Una versione nuova si scarica in background e resta "in attesa" finché l'app è aperta:
    si attiva alla prossima apertura o quando la caposala sceglie "Aggiorna ora".
    VERSION deve coincidere con APP_VERSION in index.html e con package.json (lo controlla il test). */
-const VERSION = '1.0.0'
+const VERSION = '1.0.1'
 const CACHE = 'piano-turni-' + VERSION
 const FILES = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png']
 
