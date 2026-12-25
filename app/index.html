@@ -440,7 +440,7 @@ async function startStore(){if(!FS.supported){saveBadge();if(FS.firstRun)setupSc
 /** Primo avvio: niente dati. Si apre il file dei turni oppure si crea un reparto nuovo. */
 function setupScreen(){const box=$('#modalBox');
   box.innerHTML=`<div style="text-align:center;padding:18px 10px">
-    <h2 style="margin:0 0 6px">Turni</h2><p class="muted" style="margin:0 0 20px">Piano turni del reparto. I dati restano su questo computer, in un file che scegli tu.</p>
+    <h2 style="margin:0 0 6px">Piano Turni</h2><p class="muted" style="margin:0 0 20px">Piano turni del reparto. I dati restano su questo computer, in un file che scegli tu.</p>
     <div style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap">
      <button class="pri" id="suOpen" style="font-size:16px;padding:12px 22px">Apri il file dei turni…</button>
      <button id="suNew" style="font-size:16px;padding:12px 22px">Crea un reparto nuovo</button></div>
@@ -458,7 +458,7 @@ function setupScreen(){const box=$('#modalBox');
 }
 function startScreen(){const box=$('#modalBox');
   box.innerHTML=`<div style="text-align:center;padding:18px 10px">
-    <h2 style="margin:0 0 6px">Turni · ${esc(S.cfg?.struttura||'')}</h2>
+    <h2 style="margin:0 0 6px">Piano Turni · ${esc(S.cfg?.struttura||'')}</h2>
     <p class="muted" style="margin:0 0 18px">I tuoi turni sono nel file <b>${esc(FS.file.name)}</b></p>
     <button class="pri" id="ssGo" style="font-size:17px;padding:12px 26px">Continua con ${esc(FS.file.name)}</button>
     <p class="muted tiny" style="margin:14px 0 0">Il browser ti chiederà di confermare l'accesso al file: scegli <b>Consenti</b> (Allow).</p>
