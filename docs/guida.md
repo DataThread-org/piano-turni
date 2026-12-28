@@ -49,7 +49,7 @@ Il nome del file aperto è sempre scritto in alto, accanto al reparto. Con un cl
 
 ## Inviare un feedback
 
-**✉ Feedback** prepara un'email con il tuo messaggio, la versione dell'app e il browser. La rileggi e la spedisci tu: l'app non invia niente da sola. Non scrivere nomi di colleghi o dati sulla salute.
+**✉ Feedback** apre nel browser un breve modulo Google: lo compili e lo invii tu, senza account. L'app compila da sola solo la versione, il browser e la schermata aperta. Non scrivere nomi di colleghi o dati sulla salute. Se il modulo non si apre, scrivi a info@datathread.org.
 
 ## Aggiornamenti
 

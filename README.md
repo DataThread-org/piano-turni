@@ -38,7 +38,7 @@ npm run serve     # app su http://localhost:8080
 
 **Rilasci:** a ogni release pubblicata su GitHub (anche pre-release) il workflow esegue i test, pubblica `app/` su GitHub Pages e allega lo zip alla release. Numeri di versione [SemVer](https://semver.org/lang/it/); le modifiche sono descritte in [CHANGELOG.md](CHANGELOG.md).
 
-**Contributi:** segnalazioni e proposte sono benvenute nelle [Issues](https://github.com/DataThread-org/piano-turni/issues). Per ora non accettiamo pull request di codice da esterni.
+**Contributi:** segnalazioni e proposte si inviano con il pulsante **✉ Feedback** dell'app o nelle [Issues](https://github.com/DataThread-org/piano-turni/issues) (pubbliche: niente nomi né dati del reparto). Per ora non accettiamo pull request di codice da esterni.
 
 ## Licenza
 
