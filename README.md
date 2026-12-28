@@ -9,7 +9,7 @@ App per la caposala che prepara il piano turni del reparto: generatore della boz
 ## Installazione
 
 1. Apri **https://turni.datathread.org** con **Microsoft Edge** o **Google Chrome**. Gli altri browser non possono salvare da soli su file.
-2. Premi **Installa l'app** e conferma.
+2. Premi **Installa** nella barra degli indirizzi, oppure il pulsante **Installa l'app** nella pagina, e conferma.
 3. Da quel momento apri Piano Turni dal menu Start o dall'icona sul desktop. Funziona anche senza rete.
 4. Al primo avvio scegli **Apri il file dei turni** oppure **Crea un reparto nuovo**. L'app ricorda il file: le volte successive si riapre da sola.
 

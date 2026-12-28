@@ -481,7 +481,7 @@ function installBox(){const b=$('#suInst');if(!b)return;const pulsante='<button 
   else if(INSTALL)b.innerHTML=pulsante+'<p class="muted" style="margin:10px 0 0">Si apre dal menu Start come un programma, funziona anche senza rete e si aggiorna da sola.</p>';
   else if(!FS.supported)b.innerHTML='<b>Apri questa pagina con Microsoft Edge o Google Chrome.</b><p class="muted" style="margin:6px 0 0">Questo browser non può installare l\'app né salvare da solo nel file.</p>';
   else if(INST_ATTESA)b.innerHTML='<p class="muted" style="margin:0">Preparo l\'installazione…</p>';
-  else b.innerHTML='<b>Hai già installato l\'app? Aprila dal menu Start.</b><p class="muted" style="margin:6px 0 0">Altrimenti apri il menu del browser (⋯ o ⋮ in alto a destra) e cerca la voce per installare il sito o la pagina come app. Se non c\'è, il PC potrebbe bloccarla: puoi usare l\'app anche da qui.</p>';
+  else b.innerHTML='<b>Hai già installato l\'app? Aprila dal menu Start.</b><p class="muted" style="margin:6px 0 0">Altrimenti premi <b>Installa</b> nella barra degli indirizzi, se c\'è, oppure apri il menu del browser (⋯ o ⋮ in alto a destra) e cerca la voce per installare il sito o la pagina come app. Se non c\'è, il PC potrebbe bloccarla: puoi usare l\'app anche da qui.</p>';
   const g=$('#suInstGo');if(g)g.onclick=async()=>{const e=INSTALL;if(!e)return;e.prompt();const r=await e.userChoice;INSTALL=null;if(r?.outcome!=='accepted')INST_ATTESA=false;installBox()}}
 function setupScreen(){const box=$('#modalBox'),sito=WEB&&!IS_APP();
   box.innerHTML=`<div style="text-align:center;padding:18px 10px">
