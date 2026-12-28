@@ -434,8 +434,8 @@ function openFeedback(){$('#modalBox').classList.remove('wide');$('#modalBox').i
   $('#modal').classList.add('open');const chiudi=()=>$('#modal').classList.remove('open');$('#fbX').onclick=chiudi;
   $('#fbForm').onclick=()=>{const a=document.createElement('a');a.href=feedForm();a.target='_blank';a.rel='noopener noreferrer';a.click();chiudi()}}
 // ---------- app installabile (quando la pagina è servita da un indirizzo web) ----------
-let INSTALL=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();INSTALL=e});
-window.addEventListener('appinstalled',()=>{INSTALL=null;toast('App installata: da ora aprila dall\'icona sul desktop o dal menu Start')});
+let INSTALL=null,INSTALLATA=false,INST_ATTESA=true;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();INSTALL=e;installBox()});
+window.addEventListener('appinstalled',()=>{INSTALL=null;INSTALLATA=true;installBox();toast('App installata: da ora aprila dall\'icona sul desktop o dal menu Start')});
 const WEB=/^https?:$/.test(location.protocol),IS_APP=()=>{try{return matchMedia('(display-mode: standalone)').matches}catch(e){return false}};
 if(WEB&&'serviceWorker' in navigator){const l=document.createElement('link');l.rel='manifest';l.href='manifest.webmanifest';document.head.appendChild(l);
   /* Aggiornamenti: la versione nuova si scarica in background e resta in attesa. Si applica da sola alla prossima apertura
@@ -473,16 +473,27 @@ async function startStore(){if(!FS.supported){saveBadge();if(FS.firstRun)setupSc
   saveBadge();if(FS.firstRun)setupScreen();else if(FS.need)startScreen()}
 /** All'apertura, se il browser non ricorda il permesso: un solo pulsante per continuare con lo stesso file. */
 /** Primo avvio: niente dati. Si apre il file dei turni oppure si crea un reparto nuovo. */
-function setupScreen(){const box=$('#modalBox');
+/** Prima schermata del sito: installare l'app con un clic. Il browser avvisa che si può installare dopo qualche istante;
+    se non lo fa (app già installata, installazione bloccata, altro browser) si spiega cosa fare. */
+function installBox(){const b=$('#suInst');if(!b)return;const pulsante='<button class="pri" id="suInstGo" style="font-size:18px;padding:13px 30px">Installa l\'app</button>';
+  if(INSTALLATA)b.innerHTML='<b>Fatto, Piano Turni è installata.</b><p style="margin:6px 0 0">Chiudi questa pagina: da ora apri l\'app dal menu Start o dall\'icona sul desktop.</p>';
+  else if(INSTALL)b.innerHTML=pulsante+'<p class="muted" style="margin:10px 0 0">Si apre dal menu Start come un programma, funziona anche senza rete e si aggiorna da sola.</p>';
+  else if(!FS.supported)b.innerHTML='<b>Apri questa pagina con Microsoft Edge o Google Chrome.</b><p class="muted" style="margin:6px 0 0">Questo browser non può installare l\'app né salvare da solo nel file.</p>';
+  else if(INST_ATTESA)b.innerHTML='<p class="muted" style="margin:0">Preparo l\'installazione…</p>';
+  else b.innerHTML='<b>Hai già installato l\'app? Aprila dal menu Start.</b><p class="muted" style="margin:6px 0 0">Altrimenti apri il menu del browser (⋯ o ⋮ in alto a destra) e cerca la voce per installare il sito o la pagina come app. Se non c\'è, il PC potrebbe bloccarla: puoi usare l\'app anche da qui.</p>';
+  const g=$('#suInstGo');if(g)g.onclick=async()=>{const e=INSTALL;if(!e)return;e.prompt();const r=await e.userChoice;INSTALL=null;if(r?.outcome!=='accepted')INST_ATTESA=false;installBox()}}
+function setupScreen(){const box=$('#modalBox'),sito=WEB&&!IS_APP();
   box.innerHTML=`<div style="text-align:center;padding:18px 10px">
     <h2 style="margin:0 0 6px">Piano Turni</h2><p class="muted" style="margin:0 0 20px">Piano turni del reparto. I dati restano su questo computer, in un file che scegli tu.</p>
+    ${sito?'<div id="suInst" style="border:1px solid var(--line);border-radius:8px;padding:18px 14px;margin:0 0 16px"></div><p class="muted" style="margin:0 0 10px">Oppure usala nel browser, senza installarla:</p>':''}
     <div style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap">
-     <button class="pri" id="suOpen" style="font-size:16px;padding:12px 22px">Apri il file dei turni…</button>
-     <button id="suNew" style="font-size:16px;padding:12px 22px">Crea un reparto nuovo</button></div>
+     <button class="${sito?'':'pri'}" id="suOpen" style="font-size:${sito?14:16}px;padding:${sito?'8px 14px':'12px 22px'}">Apri il file dei turni…</button>
+     <button id="suNew" style="font-size:${sito?14:16}px;padding:${sito?'8px 14px':'12px 22px'}">Crea un reparto nuovo</button></div>
     <div id="suNewBox" style="display:none;margin:16px 0 0"><input id="suName" placeholder="Nome del reparto (es. Medicina · Reparto B)" size="36" style="padding:6px"> <button class="pri" id="suGo">Crea e scegli dove salvarlo</button></div>
     <p class="muted tiny" style="margin:14px 0 0">Hai ricevuto un file .json con il tuo reparto? Scegli "Apri il file dei turni".<br>Prima volta? <a href="guida.html" target="_blank" rel="noopener">Leggi la guida</a>.</p>
 </div>`;
   $('#modal').classList.add('open');
+  if(sito){installBox();setTimeout(()=>{INST_ATTESA=false;installBox()},4000)}
   $('#suOpen').onclick=async()=>{$('#modal').classList.remove('open');if(FS.supported)await openFile();else uploadCopy();if(!S.staff.length&&!FS.file)setupScreen();else FS.firstRun=false};
   // il nome si scrive nella finestra stessa (un prompt() farebbe perdere il clic e Chrome rifiuterebbe la scelta del file)
   $('#suNew').onclick=()=>{const z=$('#suNewBox');z.style.display='';$('#suName').focus()};
