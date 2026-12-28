@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Guida · Piano Turni</title>
+<link rel="icon" href="icons/icon-192.png">
+<style>
+:root{--pri:#0f5c4d;--ink:#1f2a30;--mut:#5b6b70;--line:#dbe3e1;--bg:#f5f8f7}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;font:16px/1.6 system-ui,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+header{background:var(--pri);color:#fff;padding:28px 24px}header div{max-width:1120px;margin:auto}header h1{margin:0 0 4px;font-size:28px;line-height:1.2}header p{margin:0;opacity:.9}
+.wrap{max-width:1120px;margin:auto;display:grid;grid-template-columns:230px minmax(0,1fr);gap:36px;padding:28px 24px 60px}
+nav{position:sticky;top:20px;align-self:start;font-size:14.5px;line-height:1.35}nav b{display:block;margin:14px 0 6px;color:var(--mut);font-size:13px}nav b:first-child{margin-top:0}nav a{display:block;padding:4px 0;color:var(--pri);text-decoration:none}nav a:hover{text-decoration:underline}
+main{max-width:800px}h2{font-size:23px;line-height:1.25;color:var(--pri);margin:44px 0 10px;padding-top:18px;border-top:1px solid var(--line)}h2:first-child{margin-top:0;border:0;padding-top:0}h3{font-size:18px;margin:28px 0 6px}
+p{margin:10px 0}li{margin:5px 0}a{color:var(--pri)}
+figure{margin:16px 0}img{display:block;max-width:100%;height:auto;border:1px solid var(--line);border-radius:8px;background:#fff}
+.nota{background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 16px;margin:16px 0}.nota.att{background:#fff8e6;border-color:#f0d48a}
+table{border-collapse:collapse;width:100%;font-size:15px;background:#fff;margin:14px 0}th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:#eaf1ef}
+.tasto{display:inline-block;border:1px solid #b9c7c4;border-radius:5px;padding:0 7px;background:#fff;font-size:.93em;white-space:nowrap}
+.q{display:inline-block;min-width:34px;text-align:center;border:1px solid #0002;border-radius:3px;padding:0 5px;font-size:.93em}
+@media(max-width:820px){.wrap{grid-template-columns:minmax(0,1fr);gap:20px}nav{position:static;background:#fff;border:1px solid var(--line);border-radius:8px;padding:14px 16px}}
+@media print{nav{display:none}.wrap{display:block;padding:0}body{background:#fff;font-size:11pt}header{background:none;color:#000;padding:0 0 10px}figure{break-inside:avoid}h2,h3{break-after:avoid}}
+</style>
+</head>
+<body>
+<header><div><h1>Guida di Piano Turni</h1><p>Come preparare i turni del reparto, passo per passo. I nomi nelle immagini sono inventati.</p></div></header>
+<div class="wrap">
+<nav aria-label="Indice"><b>Prepara il primo mese</b>
+<a href="#inizio">1. Apri o crea il reparto</a><a href="#turni">2. Turni e persone necessarie</a><a href="#personale">3. Personale</a><a href="#assenze">4. Assenze ed esigenze</a><a href="#bozza">5. Genera la bozza</a><a href="#correggi">6. Controlla e correggi</a><a href="#invia">7. Definitivo ed Excel</a>
+<b>Ogni giorno</b><a href="#sale">Sale e postazioni</a><a href="#cambi">Cambi turno</a><a href="#equita">Anno ed equità</a>
+<b>Da sapere</b><a href="#salvataggio">Dove sono i dati</a><a href="#altro">Altre impostazioni</a><a href="#problemi">Se qualcosa non va</a><a href="#aiuto">Chiedere aiuto</a></nav>
+<main>
+<h2 id="inizio">1. Apri o crea il reparto</h2>
+<p>Usa <b>Microsoft Edge</b> o <b>Google Chrome</b>: solo questi salvano da soli nel file. Conviene installare l'app con il pulsante <b>Installa</b> nella barra degli indirizzi: si apre dal menu Start e funziona anche senza rete.</p>
+<figure><img src="guida/avvio.webp" width="520" height="228" alt="Schermata iniziale con i pulsanti Apri il file dei turni e Crea un reparto nuovo" loading="lazy"></figure>
+<ul><li><b>Apri il file dei turni…</b> se hai già il file del tuo reparto.</li><li><b>Crea un reparto nuovo</b> se parti da zero: scrivi il nome e scegli dove salvare il file.</li></ul>
+<p>Da quel momento l'app ricorda il file e salva da sola. Il nome del file aperto è sempre scritto in alto.</p>
+<h2 id="turni">2. Imposta i turni e le persone necessarie</h2>
+<p>Apri <b>Impostazioni</b> e cerca <b>Servizi / ambienti del reparto</b>. Per ogni turno scrivi codice, orario, ore da conteggiare e quante persone servono, dal lunedì al venerdì e nei sabati, domeniche e festivi.</p>
+<figure><img src="guida/servizi.webp" width="1272" height="532" alt="Tabella dei turni con orari, ore e persone minime" loading="lazy"></figure>
+<div class="nota">Le <b>persone minime</b> sono la cosa più importante: il generatore e i controlli si basano su questi numeri. Il massimo è facoltativo.</div>
+<h2 id="personale">3. Inserisci il personale</h2>
+<p>In <b>Personale</b> premi <b>+ Aggiungi persona</b> e scrivi cognome, nome e percentuale di lavoro. Le ore del mese si calcolano da sole.</p>
+<figure><img src="guida/personale.webp" width="1300" height="520" alt="Elenco del personale con percentuale e ore del mese" loading="lazy"></figure>
+<p>Con <b>Dettagli</b> aggiungi quello che riguarda solo quella persona:</p>
+<ul><li><b>Non può</b>: un esonero, per esempio dalle notti. Il generatore lo rispetta sempre.</li><li><b>Preferisce</b> e <b>Preferisce non</b>: il generatore ci prova, ma non è un obbligo.</li><li><b>Limiti nel mese</b>, per esempio il massimo di notti.</li><li><b>Competenze</b>, come il triage, se il reparto le usa.</li></ul>
+<figure><img src="guida/dettagli.webp" width="980" height="762" alt="Scheda di una persona con un esonero dalle notti" loading="lazy"></figure>
+<h2 id="assenze">4. Registra assenze ed esigenze</h2>
+<p>Fallo <b>prima</b> di generare la bozza, in <b>Assenze ed esigenze</b>.</p>
+<ul><li><b>Assenze</b> (ferie, permessi, corsi): se approvate, occupano i giorni e nessuno li tocca. Se sono "da valutare", puoi approvarle o rifiutarle dopo.</li><li><b>Esigenze</b> (un giorno libero, niente notte, un turno preciso): il generatore prova a rispettarle e l'app ti dice quali non ci stanno.</li></ul>
+<figure><img src="guida/assenze.webp" width="1300" height="860" alt="Moduli per registrare assenze ed esigenze, con gli elenchi" loading="lazy"></figure>
+<p>Gli elenchi si filtrano per persona, tipo, date e stato. Un clic sul titolo di una colonna li mette in ordine.</p>
+<h2 id="bozza">5. Genera la bozza</h2>
+<p>Torna in <b>Mese</b>, scegli il mese con le frecce in alto e premi <b>Genera bozza</b>. Vengono riempite <b>solo le celle vuote</b>: quello che hai scritto a mano resta.</p>
+<figure><img src="guida/genera.webp" width="520" height="422" alt="Finestra Genera la bozza dei turni" loading="lazy"></figure>
+<p>Puoi quindi mettere prima a mano i turni che hai già deciso e lasciare il resto al generatore. Se il risultato non ti convince, <b>Annulla</b> (o <span class="tasto">Ctrl</span> + <span class="tasto">Z</span>) riporta tutto com'era.</p>
+<h2 id="correggi">6. Controlla e correggi</h2>
+<figure><img src="guida/mese.webp" width="1300" height="940" alt="Il mese compilato, con la copertura per turno in basso" loading="lazy"></figure>
+<table><tr><th>Nel mese vedi</th><th>Significa</th></tr>
+<tr><td>Copertura <span class="q" style="background:#fbd5d5">3/4</span></td><td>Manca una persona: 3 presenti su 4 necessarie.</td></tr>
+<tr><td>Copertura <span class="q" style="background:#fff176">5/4</span></td><td>C'è una persona in più del necessario.</td></tr>
+<tr><td><span class="q" style="background:#9fd8ff">R</span> azzurro</td><td>In quel giorno la persona ha un'esigenza.</td></tr>
+<tr><td>Triangolo nell'angolo della cella</td><td>C'è un avviso: rosso da correggere, arancio da valutare.</td></tr>
+<tr><td><span class="q">\</span></td><td>Smonto dalla notte.</td></tr>
+<tr><td>Fest <span class="q">2(2)</span></td><td>2 domeniche o festivi lavorati e 2 a casa.</td></tr></table>
+<h3>Cambiare un turno</h3>
+<p>Clicca la cella e scegli il codice. Il simbolo ⚠ indica che quel turno viola una regola: puoi sceglierlo lo stesso, e passandoci sopra leggi il motivo.</p>
+<figure><img src="guida/cella.webp" width="340" height="399" alt="Finestra per scegliere il turno di una cella" loading="lazy"></figure>
+<p>Più veloce con la tastiera: seleziona la cella, scrivi il codice e premi <span class="tasto">Invio</span>. Le frecce spostano la selezione e <span class="tasto">Canc</span> svuota la cella.</p>
+<h3>Gli avvisi</h3>
+<p>Il pulsante <b>Avvisi</b> li elenca tutti. Quelli <b>da correggere</b> riguardano riposi, notti e copertura. Se una situazione va bene così, premi <b>Accetta con motivo</b>: sparisce dall'elenco e resta la tua nota.</p>
+<figure><img src="guida/avvisi.webp" width="420" height="940" alt="Pannello degli avvisi del mese" loading="lazy"></figure>
+<div class="nota att">La bozza è una proposta. I controlli aiutano, ma la decisione e la verifica finale restano tue.</div>
+<h2 id="invia">7. Segna come definitivo e manda l'Excel</h2>
+<p>Quando il mese è pronto premi <b>Segna come definitivo</b>, poi <b>Esporta Excel</b>.</p>
+<figure><img src="guida/esporta.webp" width="520" height="390" alt="Scelta tra Excel per il reparto e completo" loading="lazy"></figure>
+<ul><li><b>Per il reparto</b>: è quello da inviare. Malattia, L.104 e altre assenze riservate compaiono con un codice generico.</li><li><b>Completo</b>: mostra il vero motivo delle assenze. Tienilo per te o per l'ufficio presenze.</li></ul>
+<p>Se devi correggere dopo l'invio, premi <b>Riapri</b>, fai la modifica e manda di nuovo l'Excel.</p>
+<h2 id="sale">Sale e postazioni del giorno</h2>
+<p>Serve ai reparti che ogni giorno dividono il personale in sale o settori. Si attiva in <b>Impostazioni → Postazioni del giorno</b>, dove scrivi le postazioni, quante persone servono e l'ora del cambio.</p>
+<figure><img src="guida/schema.webp" width="1232" height="740" alt="Schema giornaliero con una barra per persona" loading="lazy"></figure>
+<ul><li><b>Assegna il giorno</b> distribuisce le persone facendole ruotare.</li><li>Un <b>clic su una barra</b> cambia la postazione o aggiunge i lavori assegnati, che compaiono a sinistra.</li><li>Chi si dà il cambio sta sulla stessa riga.</li><li>Nel <b>Tabellone</b> i nomi si spostano trascinandoli.</li><li><b>Stampa il giorno</b> o <b>Stampa il mese</b>: una pagina per giorno.</li></ul>
+<h2 id="cambi">Cambi turno tra colleghi</h2>
+<p>In fondo ad <b>Assenze ed esigenze</b> inserisci chi cede il turno, il giorno e il collega, poi premi <b>Verifica</b>. L'app controlla riposi, notti, ore e competenze per tutti e due. Se va bene premi <b>Applica il cambio</b>; se il mese era già inviato, manda di nuovo l'Excel.</p>
+<h2 id="equita">Anno ed equità</h2>
+<p>Mostra ferie e permessi dell'anno e confronta mattini, pomeriggi, notti, festivi e fine settimana di ognuno. Rosso vuol dire più carico della media del gruppo, verde meno; per i riposi festivi è il contrario.</p>
+<figure><img src="guida/equita.webp" width="1272" height="650" alt="Tabella dell'equità con celle rosse e verdi" loading="lazy"></figure>
+<h2 id="salvataggio">Dove sono i tuoi dati</h2>
+<p>I dati stanno in un file sul tuo computer: l'app non li invia a nessuno. Il pulsante 💾 dice quando è avvenuto l'ultimo salvataggio e apre questa finestra.</p>
+<figure><img src="guida/salvataggio.webp" width="520" height="828" alt="Finestra con il file dei turni e la cartella delle copie" loading="lazy"></figure>
+<ul><li>Ogni modifica si salva da sola dopo un paio di secondi.</li><li>Scegli una <b>cartella delle copie</b>: l'app ne scrive una al giorno, tiene gli ultimi 60 giorni e poi una al mese.</li><li>Per <b>tornare a una copia</b>: 💾 → <b>Apri un file esistente…</b> e scegli quella del giorno che ti serve. Da lì in poi si lavora su quel file.</li></ul>
+<div class="nota att"><b>Attenzione:</b> il file contiene dati sulla salute del personale. Tienilo in una cartella aziendale protetta, non su una chiavetta o su un cloud personale, e informa l'IT o il responsabile della protezione dei dati che usi questo strumento. Non aprirlo da due computer nello stesso momento: uno potrebbe cancellare le modifiche dell'altro.</div>
+<h2 id="altro">Altre impostazioni</h2>
+<table><tr><th>In Impostazioni</th><th>A cosa serve</th></tr>
+<tr><td>Struttura</td><td>Nome del reparto, ore per giorno, intestazione e firme del foglio Excel.</td></tr>
+<tr><td>Organizzazione</td><td>Scadenze e numero di esigenze al mese; approvazione di una seconda persona prima del definitivo.</td></tr>
+<tr><td>Colori e voci</td><td>Colori della griglia e voci che si aggiungono al turno, come reperibilità o disponibilità.</td></tr>
+<tr><td>Festivi</td><td>I festivi nazionali ci sono già. Aggiungi il santo patrono e quelli locali.</td></tr>
+<tr><td>Competenze</td><td>Le abilitazioni richieste da un servizio o da una postazione.</td></tr>
+<tr><td>Turni in altri reparti</td><td>Reparti a cui dai turni su richiesta, con una quota al mese.</td></tr>
+<tr><td>Controlli</td><td>Regole su riposi, notti, ore e festivi: si accendono, si spengono e si cambiano i numeri. Con <b>+ Controllo</b> ne aggiungi di tuoi, per esempio al massimo due turni da 12 ore di fila.</td></tr>
+<tr><td>Assenze e riposi</td><td>Tipi di assenza e codice che il personale vede nell'Excel.</td></tr></table>
+<h2 id="problemi">Se qualcosa non va</h2>
+<table><tr><th>Cosa succede</th><th>Cosa fare</th></tr>
+<tr><td>Il pulsante 💾 è giallo: "Riapri il file"</td><td>Cliccalo e premi "Consenti". Il browser ha solo bisogno di una conferma.</td></tr>
+<tr><td>Il pulsante 💾 è giallo: "Solo nel browser"</td><td>Nessun file è collegato. Cliccalo e scegli o crea il file.</td></tr>
+<tr><td>Il pulsante 💾 è rosso</td><td>Il file non si raggiunge, per esempio per un disco di rete scollegato. Le modifiche restano nel browser: non cancellare la cronologia e riprova quando il disco torna.</td></tr>
+<tr><td>Troppi turni scoperti nella bozza</td><td>Controlla le persone minime, le assenze approvate e gli esoneri: forse le persone non bastano per quei numeri.</td></tr>
+<tr><td>Quasi tutta la copertura è gialla</td><td>Le persone minime sono probabilmente più basse di quelle che servono davvero.</td></tr>
+<tr><td>Compare "È disponibile una nuova versione"</td><td>Premi <b>Aggiorna ora</b>: i dati restano nel tuo file.</td></tr>
+<tr><td>Il PC non lascia installare l'app</td><td>Usala dal sito, oppure scarica lo zip dalla <a href="https://github.com/DataThread-org/piano-turni/releases/latest">pagina delle versioni</a>, estrailo in una cartella fissa e apri <b>index.html</b>.</td></tr></table>
+<h2 id="aiuto">Chiedere aiuto o proporre un'idea</h2>
+<p>Premi <b>✉ Feedback</b> nell'app: si apre un breve modulo. Non scrivere nomi di colleghi o dati sulla salute. Se il modulo non si apre, scrivi a <a href="mailto:info@datathread.org">info@datathread.org</a>.</p>
+</main></div>
+</body></html>

@@ -2,7 +2,7 @@
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 const dir = new URL('.', import.meta.url).pathname
-const files = ['smoke_desktop.mjs', 'versione.mjs', ...fs.readdirSync(dir).filter(f => /^passo\d+\.mjs$/.test(f)).sort()]
+const files = ['smoke_desktop.mjs', 'versione.mjs', 'guida.mjs', ...fs.readdirSync(dir).filter(f => /^passo\d+\.mjs$/.test(f)).sort()]
 let failed = 0
 for (const f of files) {
   const r = spawnSync(process.execPath, [dir + f], { encoding: 'utf8' })

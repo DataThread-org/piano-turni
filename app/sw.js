@@ -5,7 +5,8 @@
    VERSION deve coincidere con APP_VERSION in index.html e con package.json (lo controlla il test). */
 const VERSION = '1.0.1'
 const CACHE = 'piano-turni-' + VERSION
-const FILES = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png']
+const FILES = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png',
+  './guida.html', './guida/avvio.webp', './guida/servizi.webp', './guida/personale.webp', './guida/dettagli.webp', './guida/assenze.webp', './guida/genera.webp', './guida/mese.webp', './guida/cella.webp', './guida/avvisi.webp', './guida/esporta.webp', './guida/schema.webp', './guida/equita.webp', './guida/salvataggio.webp']
 
 self.addEventListener('install', e => {
   // cache: 'reload' evita la cache HTTP di GitHub Pages (10 minuti): si salva davvero questa versione

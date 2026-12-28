@@ -17,7 +17,7 @@ App per la caposala che prepara il piano turni del reparto: generatore della boz
 
 **Se l'installazione è bloccata dal PC aziendale:** dalla pagina [Releases](https://github.com/DataThread-org/piano-turni/releases) scarica `piano-turni-<versione>.zip`, estrailo in una cartella fissa (es. `Documenti\Turni`) e apri `index.html` con doppio clic. Funziona allo stesso modo, ma il browser chiede di confermare l'accesso al file a ogni apertura.
 
-Guida per la caposala: [docs/guida.md](docs/guida.md).
+**Guida per la caposala, con immagini:** https://turni.datathread.org/guida.html (anche nell'app, pulsante **? Guida**).
 
 ## Privacy
 

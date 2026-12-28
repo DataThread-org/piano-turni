@@ -20,6 +20,7 @@ header{display:flex;align-items:center;gap:10px;padding:8px 14px;background:var(
 header .brand{font-weight:700;font-size:16px}
 header .unit{opacity:.9;max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 header button{padding:5px 8px}
+header a.hbtn{padding:5px 8px;border:1px solid rgba(255,255,255,.35);border-radius:6px;background:rgba(255,255,255,.12);color:#fff;text-decoration:none}
 header button.fname{max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-style:dashed}
 header .month{display:flex;align-items:center;gap:6px;margin-left:8px}
 header .month b{min-width:130px;text-align:center;text-transform:capitalize}
@@ -197,6 +198,7 @@ button.gb{cursor:pointer}button.gb:hover,button.gb:focus-visible{outline:2px sol
   <button id="bExport">Esporta Excel</button>
   <button id="bPrint">Stampa</button>
   <button id="bPub">Segna come definitivo</button>
+  <a class="hbtn" id="bGuida" href="guida.html" target="_blank" rel="noopener" title="Come si usa l'app, passo per passo">? Guida</a>
   <button id="bFeed" title="Segnala un problema o proponi un'idea">✉ Feedback</button>
   <button id="bFile" title="Dove sono salvati i dati, backup, copie">💾 <span id="saveSt">…</span></button>
 </header>
@@ -478,7 +480,7 @@ function setupScreen(){const box=$('#modalBox');
      <button class="pri" id="suOpen" style="font-size:16px;padding:12px 22px">Apri il file dei turni…</button>
      <button id="suNew" style="font-size:16px;padding:12px 22px">Crea un reparto nuovo</button></div>
     <div id="suNewBox" style="display:none;margin:16px 0 0"><input id="suName" placeholder="Nome del reparto (es. Medicina · Reparto B)" size="36" style="padding:6px"> <button class="pri" id="suGo">Crea e scegli dove salvarlo</button></div>
-    <p class="muted tiny" style="margin:14px 0 0">Hai ricevuto un file .json con il tuo reparto? Scegli "Apri il file dei turni".</p>
+    <p class="muted tiny" style="margin:14px 0 0">Hai ricevuto un file .json con il tuo reparto? Scegli "Apri il file dei turni".<br>Prima volta? <a href="guida.html" target="_blank" rel="noopener">Leggi la guida</a>.</p>
 </div>`;
   $('#modal').classList.add('open');
   $('#suOpen').onclick=async()=>{$('#modal').classList.remove('open');if(FS.supported)await openFile();else uploadCopy();if(!S.staff.length&&!FS.file)setupScreen();else FS.firstRun=false};
