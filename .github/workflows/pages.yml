@@ -42,5 +42,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cd app && zip -r "../piano-turni-${{ github.event.release.tag_name }}.zip" . -x sw.js
+          cd app && zip -r "../piano-turni-${{ github.event.release.tag_name }}.zip" . -x sw.js "video/*"
           cd .. && gh release upload "${{ github.event.release.tag_name }}" "piano-turni-${{ github.event.release.tag_name }}.zip" --clobber

@@ -5,7 +5,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/). Versioni: [Se
 ## [1.0.2] - 2026-12-28
 
 ### Aggiunto
-- Pulsante **Installa l'app** nella prima schermata del sito.
+- Pulsante **Installa l'app** nella prima schermata del sito e video di installazione.
 - **Guida** con immagini dentro l'app (pulsante **? Guida**), leggibile anche senza rete, con il percorso per preparare il primo mese.
 - Nome del file aperto, sempre visibile in alto.
 - Pulsante **Feedback**: apre nel browser un breve modulo Google che si compila e si invia a mano. L'app compila solo versione, browser e scheda aperta; non invia dati del reparto.

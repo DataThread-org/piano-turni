@@ -6,3 +6,6 @@ node_modules/
 !package-lock.json
 !test/demo.json
 !app/manifest.webmanifest
+tools/video/*.png
+tools/video/*.jpg
+tools/video/*.mp4
