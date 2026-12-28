@@ -28,6 +28,12 @@
 - **Copertura per servizio:** rosso = mancano persone, giallo = ce ne sono più del necessario. Il necessario è il fabbisogno scritto in Impostazioni.
 - **Fest:** per esempio `3(4)` = 3 domeniche o festivi lavorati e 4 a casa (riposo, smonto, ferie o altra assenza). A mese completo la somma è uguale per tutti; cambia quanti ne lavora ciascuno.
 
+## Postazioni del giorno
+
+- **Schema:** una barra per persona nel colore del turno, dalle 7 alle 8 del giorno dopo. Chi dà il cambio sta sulla stessa riga di chi smonta. Un clic sulla barra cambia la postazione o aggiunge i lavori assegnati, che compaiono a sinistra. Si stampa una pagina per giorno.
+- **Tabellone:** una riga per postazione; i nomi si spostano trascinandoli.
+- L'ordine delle postazioni e l'ora del cambio si impostano in Impostazioni → Postazioni del giorno.
+
 ## Assenze ed esigenze
 
 I due elenchi si filtrano per persona, tipo, periodo e stato. Un clic sull'intestazione di una colonna ordina l'elenco, un secondo clic inverte l'ordine.
