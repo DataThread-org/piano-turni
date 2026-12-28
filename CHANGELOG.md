@@ -12,7 +12,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/). Versioni: [Se
 - Postazioni del giorno: nuova vista **Schema**, a schermo e in stampa, con una barra per persona nel colore del turno, chi si dà il cambio sulla stessa riga, la postazione e il cognome. Sostituisce la stampa a barre orarie. Tabellone ed Elenco restano.
 - Un clic su una barra dello schema cambia la postazione e aggiunge i lavori assegnati del giorno (es. «8-10 farmacia»).
 - Impostazioni: le postazioni si possono riordinare; l'ordine è quello delle righe dello schema.
-- Un turno che finisce entro un'ora e mezza dal cambio di postazione tiene la stessa postazione fino alla fine.
+- Un turno che finisce entro due ore dal cambio di postazione tiene la stessa postazione fino alla fine.
 
 ## [1.0.1] - 2026-12-25
 

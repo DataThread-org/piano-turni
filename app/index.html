@@ -282,7 +282,7 @@ function defaultConfig(){return{
   ambienti:[
     {id:'PS',nome:'Pronto Soccorso',colore:'#90a4ae',competenza:'',turni:[
       {cod:'M',nome:'Mattino',inizio:'06:50',fine:'14:12',ore:7.2,colore:'#33cccc'},
-      {cod:'M2',nome:'Mattino 2 (orario da verificare)',inizio:'08:00',fine:'15:12',ore:7.2,colore:'#ccffcc'},
+      {cod:'M2',nome:'Mattino 2',inizio:'08:00',fine:'16:00',ore:7.2,colore:'#ccffcc'},
       {cod:'P',nome:'Pomeriggio',inizio:'13:50',fine:'21:12',ore:7.2,colore:'#ffc000'},
       {cod:'P1',nome:'Pomeriggio 1',inizio:'15:30',fine:'22:52',ore:7.2,colore:'#ff99cc'},
       {cod:'G',nome:'Giornata (bassa complessità)',inizio:'10:00',fine:'19:00',ore:8,colore:'#f4b183'},
@@ -1514,7 +1514,7 @@ function personDetail(pid){const p=P_(pid);p.vincoli=p.vincoli||[];p.limiti=p.li
 const postName=id=>(S.cfg.postazioni||[]).find(x=>x.id===id)?.nome||id;
 const postOf=id=>(S.cfg.postazioni||[]).find(x=>x.id===id);
 /** Metà del turno: h1 prima del cambio (es. 15:00), h2 dopo; la notte ha una sola postazione (n). */
-function halvesOf(t){if(!t)return[];if(t.notte)return['n'];if(PG().divide===false)return['h1'];const cm=toMin(S.cfg.cambioOra||'15:00');const h=[];if(toMin(t.inizio)<cm-60)h.push('h1');if(toMin(t.fine)>cm+90||toMin(t.fine)<=toMin(t.inizio))h.push('h2');return h.length?h:['h1']}
+function halvesOf(t){if(!t)return[];if(t.notte)return['n'];if(PG().divide===false)return['h1'];const cm=toMin(S.cfg.cambioOra||'15:00');const h=[];if(toMin(t.inizio)<cm-60)h.push('h1');if(toMin(t.fine)>cm+120||toMin(t.fine)<=toMin(t.inizio))h.push('h2');return h.length?h:['h1']}
 const slotKey={h1:'p1',h2:'p2',n:'p1'};
 function salePeople(d){return S.staff.map(p=>({p,c:getC(p.id,d)})).filter(x=>{const t=turnoOf(x.c);return t&&t.amb===PG().amb})}
 function saleNeed(d,h){if(h==='h2'&&PG().divide===false)return [];const ft=isFest(d)?'festivo':'feriale';const out=[];for(const x of S.cfg.postazioni||[]){const n=(h==='n'?x.notte:x.giorno)?.[ft]||0;for(let k=0;k<n;k++)out.push(x)}return out}
