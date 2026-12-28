@@ -332,7 +332,7 @@ function defaultConfig(){return{
     oreSettimana:{on:true,v:48,grav:'w',nome:'Ore in una settimana lun-dom (massimo)',nota:'D.Lgs. 66/2003: 48 ore in media; contratto: 36 ore'},
     riposi14:{on:true,v:2,grav:'b',nome:'Riposi interi in 14 giorni (minimo)',nota:'Due riposi entro 14 giorni'},
     coppiaWE:{on:true,grav:'w',nome:'Fine settimana a coppie (stesso turno lungo sabato e domenica)'},
-    presenze:{on:true,v:20,vf:19,grav:'i',nome:'Presenze PS del giorno (obiettivo, feriale / sabato e festivi)',nota:'Con i turni da 12 ore: 20 nei feriali e 19 nei festivi. i turni negli altri reparti non contano'},
+    presenze:{on:true,v:20,vf:19,grav:'i',nome:'Presenze del giorno (obiettivo, feriale / sabato e festivi)',nota:'Con i turni da 12 ore: 20 nei feriali e 19 nei festivi. i turni negli altri reparti non contano'},
     postazioni:{on:true,grav:'w',nome:'Postazioni del giorno: postazione senza la competenza richiesta',nota:'Es. dopo un cambio turno in triage c\'è chi non è abilitato'},
     promemoria:{on:true,grav:'i',nome:'Promemoria L.104: giorni del mese ancora da inserire'},
     vincoli:{on:true,grav:'b',nome:'Vincoli personali (indisponibilità, limiti)'},
@@ -351,6 +351,7 @@ function defaultConfig(){return{
 function migrateCfg(){if(!S.cfg)return;const D=defaultConfig(),c=S.cfg;
   for(const [k,r] of Object.entries(D.regole))if(!c.regole[k])c.regole[k]=r;
   for(const x of D.assenze){const y=c.assenze.find(a=>a.cod===x.cod);if(!y)c.assenze.push(x);else if(y.codRep===undefined&&!y.pubblico&&x.codRep)y.codRep=x.codRep}
+  if(c.regole.presenze?.nome?.startsWith('Presenze PS'))c.regole.presenze.nome=D.regole.presenze.nome;
   if(!c.evidenzia)c.evidenzia=D.evidenzia;
   if(!c.postGiorno)c.postGiorno={on:(c.postazioni||[]).length>0,nome:(c.postazioni||[]).length?'Sale del giorno':'Postazioni del giorno',amb:(c.ambienti.find(a=>!a.spot)||{}).id,divide:true};
   if(!c.voci){c.voci=VOCI_STD.map(v=>({...v,colore:c.evidenzia[v.k]!==undefined?c.evidenzia[v.k]:v.colore}));for(const k of ['rep','disp','rx','corso'])delete c.evidenzia[k]}if(c.coloriTurni===undefined)c.coloriTurni=true;
@@ -382,7 +383,7 @@ function blankState(nome){const n=new Date();
 const LS_KEY='turniDesktop1',LS_META='turniDesktopMeta';
 /** Versione dell'app (la stessa di package.json e di sw.js) e del formato del file .json.
     Si alza FILE_FORMAT solo quando un file nuovo non sarebbe letto correttamente da un'app più vecchia. */
-const APP_VERSION='1.0.1',FILE_FORMAT=1;
+const APP_VERSION='1.0.2',FILE_FORMAT=1;
 /** Un file salvato da un'app più nuova non si apre: l'app vecchia potrebbe perdere dati sovrascrivendolo. */
 const tooNew=o=>!!o&&o.app==='turni-desktop'&&Number(o.versione||1)>FILE_FORMAT;
 const TOO_NEW_MSG=n=>`Il file ${n} è stato salvato con una versione più nuova di Piano Turni. Aggiorna l'app (chiudi e riapri con la rete) prima di aprirlo.`;
@@ -1123,7 +1124,7 @@ function vMese(m,al){
         body+=`<td class="${g?'gap':o?'over':need?'okc':''} ${days.includes(d)?'':'nxt'}" title="${have} su ${need}${o?`: ${have-need} in più del necessario`:''}">${need||o?have+'/'+need:a.spot&&have?have:''}</td>`}
       body+=`<td colspan="${NT}"></td></tr>`}}
   const presenze=days.map(presenzeDi),objP=d=>Number(isFest(d)?R('presenze')?.vf:R('presenze')?.v)||0;
-  body+=`<tr class="cov"><td class="nm"><b>Presenze PS del giorno</b></td>${presenze.map((n,i)=>{const o=objP(days[i]);return `<td class="${o?(n<o?'gap':n>o?'over':'okc'):''}" title="${o?n+' su '+o+(n>o?`: ${n-o} in più del necessario`:''):n}">${n}</td>`}).join('')}<td colspan="${next.length+NT}"></td></tr>`;
+  body+=`<tr class="cov"><td class="nm"><b>Presenze del giorno</b></td>${presenze.map((n,i)=>{const o=objP(days[i]);return `<td class="${o?(n<o?'gap':n>o?'over':'okc'):''}" title="${o?n+' su '+o+(n>o?`: ${n-o} in più del necessario`:''):n}">${n}</td>`}).join('')}<td colspan="${next.length+NT}"></td></tr>`;
   const gaps=al.filter(x=>x.rule==='copertura'&&!x.acc).length,bad=al.filter(x=>x.grav==='b'&&x.rule!=='copertura'&&!x.acc).length,warn=al.filter(x=>x.grav==='w'&&!x.acc).length;
   m.innerHTML=`
   <div class="bar">
@@ -1302,21 +1303,21 @@ function vServizi(m,al){
   const ft=isFest(day)?'festivo':'feriale';
   const posts=S.cfg.postazioni||[],ps=salePeople(day),anySale=ps.some(y=>y.c.p1||y.c.p2);
   const lab=h=>({h1:'fino alle '+(S.cfg.cambioOra||'15:00'),h2:'dalle '+(S.cfg.cambioOra||'15:00'),n:'notte'})[h];
-  const psCards=!anySale?`<div class="cardx" style="border-top-color:${A.PS?.colore||'#999'}"><h4>${esc(A.PS?.nome||'Pronto Soccorso')}</h4><p class="muted tiny">Le postazioni di questo giorno non sono ancora assegnate.</p>${S.role==='caposala'?`<button class="pri" id="svSale">Assegna le postazioni</button>`:''}<div class="tiny muted" style="margin-top:6px">${ps.length} persone in servizio</div></div>`
+  const psCards=!PG().on?'':!anySale?`<div class="cardx" style="border-top-color:${A[PG().amb]?.colore||'#999'}"><h4>${esc(A[PG().amb]?.nome||'Servizio')}</h4><p class="muted tiny">Le postazioni di questo giorno non sono ancora assegnate.</p>${S.role==='caposala'?`<button class="pri" id="svSale">Assegna le postazioni</button>`:''}<div class="tiny muted" style="margin-top:6px">${ps.length} persone in servizio</div></div>`
     :posts.map(x=>{const blocks=['h1','h2','n'].map(h=>{const k=slotKey[h],ws=ps.filter(y=>halvesOf(turnoOf(y.c)).includes(h)&&y.c[k]===x.id);const need=saleNeed(day,h).filter(z=>z.id===x.id).length;if(!need&&!ws.length)return '';
         return `<div class="tiny muted" style="margin-top:4px">${lab(h)} · ${ws.length}/${need}</div>${ws.map(y=>`<div class="slot"><span>${esc(nameOf(y.p))}</span><span class="tiny muted">${esc(y.c.c)}</span></div>`).join('')}${ws.length<need?`<div class="slot miss"><span>Manca ${need-ws.length}</span></div>`:''}`}).join('');
       return `<div class="cardx" style="border-top-color:${x.colore}"><h4>${esc(x.nome)}</h4>${blocks||'<span class="muted tiny">non prevista oggi</span>'}</div>`}).join('')
-      +(()=>{const free=ps.filter(y=>halvesOf(turnoOf(y.c)).some(h=>!y.c[slotKey[h]]));return free.length?`<div class="cardx" style="border-top-color:#ffb300"><h4>PS senza postazione</h4>${free.map(y=>`<div class="slot"><span>${esc(nameOf(y.p))}</span><span class="tiny muted">${esc(y.c.c)}</span></div>`).join('')}</div>`:''})();
+      +(()=>{const free=ps.filter(y=>halvesOf(turnoOf(y.c)).some(h=>!y.c[slotKey[h]]));return free.length?`<div class="cardx" style="border-top-color:#ffb300"><h4>Senza postazione</h4>${free.map(y=>`<div class="slot"><span>${esc(nameOf(y.p))}</span><span class="tiny muted">${esc(y.c.c)}</span></div>`).join('')}</div>`:''})();
   const rot=(S.rot[S.month]=S.rot[S.month]||{});
   const rotCard=`<div class="card"><h3>Rotazioni di ${mLabel(S.month)}</h3><p class="muted">Chi passa tutto il mese in un altro reparto (impostati in Impostazioni → Turni in altri reparti) o fuori reparto (stage). Il generatore mette queste persone solo nel servizio della rotazione; i mesi fatti si contano in Anno ed equità.</p>
     <div class="board">${Object.entries(ROTF()).map(([k,l])=>{const who=S.staff.filter(p=>rot[p.id]===k);const cand=S.staff.filter(p=>!rot[p.id]&&(k==='STAGE'||(p.ambienti.includes(k)&&(!A[k]?.competenza||p.comp.includes(A[k].competenza)))));
       return `<div class="cardx" style="border-top-color:${A[k]?.colore||'#9e9e9e'}"><h4>${esc(l)} (${who.length})</h4>${who.map(p=>`<div class="slot"><span>${esc(nameOf(p))}</span>${S.role==='caposala'?`<button class="tiny" data-rotdel="${p.id}" title="Togli">✕</button>`:''}</div>`).join('')||'<span class="muted tiny">Nessuno</span>'}
       ${S.role==='caposala'?`<select data-rotadd="${k}" style="margin-top:6px;width:100%"><option value="">+ aggiungi…</option>${cand.map(p=>`<option value="${p.id}">${esc(nameOf(p))}</option>`).join('')}</select>`:''}</div>`}).join('')}</div></div>`;
   m.innerHTML=`
-   <div class="card"><h3>Copertura del mese per servizio e turno</h3><p class="muted">Ogni cella: persone assegnate / fabbisogno. Il Pronto Soccorso è diviso anche per postazione (dal piano sale del giorno). Clic su un giorno per vedere chi è dove.</p>
+   <div class="card"><h3>Copertura del mese per servizio e turno</h3><p class="muted">Ogni cella: persone assegnate / fabbisogno. ${PG().on?`${esc(A[PG().amb]?.nome||'')} è diviso anche per postazione (${esc(PG().nome||'postazioni del giorno')}).`:''} Clic su un giorno per vedere chi è dove.</p>
    <div class="gridwrap" style="max-height:none"><table class="grid"><thead><tr><th class="nm">Servizio · turno</th>${days.map(d=>`<th class="${isHol(d)?'hol':isFest(d)?'we':''}">${GG[dow(d)]}<br>${Number(d.slice(8))}</th>`).join('')}</tr></thead><tbody>${grid}</tbody></table></div></div>
    <div class="card"><div class="bar"><h3 style="margin:0">Chi è dove · ${fmtD(day)}</h3><button id="dPrev">‹</button><button id="dNext">›</button><span class="muted">${ft}</span><span style="flex:1"></span><button onclick="window.print()">Stampa il giorno</button></div>
-   <div class="board">${psCards}${S.cfg.ambienti.filter(a=>a.id!==PG().amb).map(a=>`<div class="cardx" style="border-top-color:${a.colore}"><h4>${esc(a.nome)}</h4>${a.turni.map(t=>{const need=needOf(a,t.cod,ft),ws=who(day,a.id,t.cod);return `<div class="tiny muted" style="margin-top:4px">${esc(t.cod)} · ${t.inizio}-${t.fine} · ${ws.length}/${need}</div>${ws.map(p=>`<div class="slot"><span>${esc(nameOf(p))}</span><span class="tiny muted">${p.comp.includes('triage')?'T':''}</span></div>`).join('')}${ws.length<need?`<div class="slot miss"><span>Mancano ${need-ws.length}</span><button class="tiny" data-cover="${day}|${a.id}|${esc(t.cod)}">Chi può coprire?</button></div>`:''}`}).join('')}</div>`).join('')}
+   <div class="board">${psCards}${S.cfg.ambienti.filter(a=>!PG().on||a.id!==PG().amb).map(a=>`<div class="cardx" style="border-top-color:${a.colore}"><h4>${esc(a.nome)}</h4>${a.turni.map(t=>{const need=needOf(a,t.cod,ft),ws=who(day,a.id,t.cod);return `<div class="tiny muted" style="margin-top:4px">${esc(t.cod)} · ${t.inizio}-${t.fine} · ${ws.length}/${need}</div>${ws.map(p=>`<div class="slot"><span>${esc(nameOf(p))}</span><span class="tiny muted">${p.comp.includes('triage')?'T':''}</span></div>`).join('')}${ws.length<need?`<div class="slot miss"><span>Mancano ${need-ws.length}</span><button class="tiny" data-cover="${day}|${a.id}|${esc(t.cod)}">Chi può coprire?</button></div>`:''}`}).join('')}</div>`).join('')}
    <div class="cardx" style="border-top-color:#b0bec5"><h4>Assenti</h4>${S.staff.filter(p=>{const c=getC(p.id,day);return c&&!c.a&&!['R','S'].includes(c.c)}).map(p=>`<div class="slot"><span>${esc(nameOf(p))}</span><span class="tiny">${esc(AB[getC(p.id,day).c]?.nome||'')}</span></div>`).join('')||'<span class="muted">Nessuno</span>'}</div></div></div>${rotCard}`;
   $('#svSale')&&($('#svSale').onclick=()=>{S.saleDay=day;S.tab='sale';render()});
   m.querySelectorAll('[data-rotdel]').forEach(b=>b.onclick=()=>{delete rot[b.dataset.rotdel];save();render()});

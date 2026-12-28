@@ -2,7 +2,7 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/). Versioni: [SemVer](https://semver.org/lang/it/).
 
-## [Non pubblicata]
+## [1.0.2] - 2026-12-28
 
 ### Aggiunto
 - Pulsante **Installa l'app** nella prima schermata del sito.
@@ -15,6 +15,10 @@ Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/). Versioni: [Se
 - Un clic su una barra dello schema cambia la postazione e aggiunge i lavori assegnati del giorno (es. «8-10 farmacia»).
 - Impostazioni: le postazioni si possono riordinare; l'ordine è quello delle righe dello schema.
 - Un turno che finisce entro due ore dal cambio di postazione tiene la stessa postazione fino alla fine.
+
+### Corretto
+- Tolti dai testi i riferimenti al pronto soccorso che comparivano in ogni reparto (es. «Presenze PS del giorno»).
+- Servizi: nei reparti senza postazioni, «Chi è dove» mostra di nuovo chi è in turno.
 
 ## [1.0.1] - 2026-12-25
 
