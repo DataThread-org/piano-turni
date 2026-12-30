@@ -383,28 +383,123 @@ function blankState(nome){const n=new Date();
 const LS_KEY='turniDesktop1',LS_META='turniDesktopMeta';
 /** Versione dell'app (la stessa di package.json e di sw.js) e del formato del file .json.
     Si alza FILE_FORMAT solo quando un file nuovo non sarebbe letto correttamente da un'app più vecchia. */
-const APP_VERSION='1.0.2',FILE_FORMAT=1;
+const APP_VERSION='1.0.3',FILE_FORMAT=1;
 /** Un file salvato da un'app più nuova non si apre: l'app vecchia potrebbe perdere dati sovrascrivendolo. */
 const tooNew=o=>!!o&&o.app==='turni-desktop'&&Number(o.versione||1)>FILE_FORMAT;
 const TOO_NEW_MSG=n=>`Il file ${n} è stato salvato con una versione più nuova di Piano Turni. Aggiorna l'app (chiudi e riapri con la rete) prima di aprirlo.`;
 const DATA_KEYS=['appr','rot','swaps','cfg','staff','plan','absences','wishes','overrides','status','month','quote','cambiEmail','genLog'];
-const FS={file:null,dir:null,need:false,needDir:false,dirty:false,ver:0,timer:null,last:null,lastErr:null,lsErr:null,busy:false,
+const FS={file:null,dir:null,need:false,needDir:false,dirty:false,ver:0,timer:null,last:null,lastErr:null,lsErr:null,busy:false,baseTxt:null,myTxt:null,base:null,mtime:0,conflict:null,rotto:null,
   supported:typeof window.showSaveFilePicker==='function'&&typeof indexedDB!=='undefined',firstRun:false};
 const meta=()=>{try{return JSON.parse(localStorage.getItem(LS_META)||'{}')}catch(e){return{}}};
 const setMeta=o=>{try{localStorage.setItem(LS_META,JSON.stringify({...meta(),...o}))}catch(e){}};
 function payload(){const d={};for(const k of DATA_KEYS)if(S[k]!==undefined)d[k]=S[k];return{app:'turni-desktop',versione:FILE_FORMAT,appVersione:APP_VERSION,salvato:new Date().toISOString(),struttura:S.cfg?.struttura||'',dati:d}}
 /** Accetta il formato del file (busta con "dati") e quello del prototipo online (oggetto diretto). */
 function unwrap(o){if(!o||typeof o!=='object')return null;const d=o.app==='turni-desktop'?o.dati:o;return d&&d.cfg&&Array.isArray(d.staff)?d:null}
+/** Controlla i dati prima di usarli. Le parti mancanti o rovinate si completano o si tolgono, e si dice quali:
+    un campo mancante non deve lasciare lo schermo bianco. Senza servizi e turni il file non si può usare (err). */
+function ripara(d){const fix=[],isO=x=>!!x&&typeof x==='object'&&!Array.isArray(x),isA=Array.isArray,c=d.cfg,data=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x);
+  if(!isO(c)||!isA(c.ambienti))return{err:'mancano i servizi e i turni del reparto',fix};
+  if(!isA(d.staff))return{err:'manca l\'elenco del personale',fix};
+  let strano=false;(function id(x){if(!x||typeof x!=='object')return;for(const k in x){if(['id','pid','amb','a'].includes(k)&&typeof x[k]==='string'&&/["<>]/.test(x[k]))strano=true;else id(x[k])}})(d);
+  if(strano)return{err:'contiene codici interni non validi',fix};
+  const D=newConfig();
+  for(const [k,v] of Object.entries(D)){if(c[k]===undefined||c[k]===null){if(['assenze','regole','festivi'].includes(k)){c[k]=k==='assenze'?[]:k==='regole'?{}:v;fix.push('Impostazioni: '+k+' mancanti, rimessi i valori di partenza')}else if(!['voci','postGiorno','evidenzia','coloriTurni'].includes(k))c[k]=v}
+    else if((isA(v)&&!isA(c[k]))||(isO(v)&&!isO(c[k]))){c[k]=k==='assenze'?[]:k==='regole'?{}:v;fix.push('Impostazioni: '+k+' illeggibili, rimessi i valori di partenza')}}
+  c.assenze=c.assenze.filter(x=>isO(x)&&x.cod);
+  for(const k of ['aggiunti','tolti'])if(!isA(c.festivi[k]))c.festivi[k]=[];
+  const na=c.ambienti.length;c.ambienti=c.ambienti.filter(a=>isO(a)&&a.id);if(c.ambienti.length<na)fix.push(`Servizi illeggibili tolti: ${na-c.ambienti.length}`);
+  for(const a of c.ambienti){a.nome=String(a.nome??a.id);
+    if(!isA(a.turni)){a.turni=[];fix.push(`Servizio ${a.nome}: mancavano i turni`)}
+    a.turni=a.turni.filter(t=>isO(t)&&t.cod);
+    for(const t of a.turni){if(!/^\d{1,2}:\d{2}$/.test(t.inizio||'')||!/^\d{1,2}:\d{2}$/.test(t.fine||'')){t.inizio='07:00';t.fine='14:00';fix.push(`Turno ${t.cod} (${a.nome}): orario mancante, messo 07:00-14:00 da correggere`)}
+      if(!Number.isFinite(Number(t.ore))||t.ore===null||t.ore===''){t.ore=7;fix.push(`Turno ${t.cod} (${a.nome}): ore mancanti, messe 7 da correggere`)}}
+    if(!isO(a.fabbisogno)){a.fabbisogno={};fix.push(`Servizio ${a.nome}: mancava il fabbisogno`)}
+    for(const k of ['feriale','festivo'])if(!isO(a.fabbisogno[k]))a.fabbisogno[k]={}}
+  (function col(x){if(!x||typeof x!=='object')return;for(const k in x){if(k==='colore'&&typeof x[k]==='string'&&!/^[\w#(),.% -]*$/.test(x[k]))x[k]='#cccccc';else col(x[k])}})(c);
+  for(const k in c.evidenzia||{})if(typeof c.evidenzia[k]==='string'&&!/^[\w#(),.% -]*$/.test(c.evidenzia[k]))c.evidenzia[k]='#cccccc';
+  const np=d.staff.length;d.staff=d.staff.filter(x=>isO(x)&&x.id);if(d.staff.length<np)fix.push(`Personale: righe illeggibili tolte: ${np-d.staff.length}`);
+  for(const x of d.staff){const chi=`${x.cognome||''} ${x.nome||''}`.trim()||'persona senza nome',manca=[];x.nome=String(x.nome??'');x.cognome=String(x.cognome??'');if(!x.nome&&!x.cognome)x.cognome='(senza nome)';
+    if(!isA(x.ambienti)){x.ambienti=[];manca.push('servizi')}if(!isA(x.comp)){x.comp=[];manca.push('competenze')}
+    if(!Number.isFinite(Number(x.pct))||x.pct===null||x.pct===''){x.pct=100;manca.push('percentuale (messa 100)')}
+    if(x.vincoli&&!isA(x.vincoli)){x.vincoli=[];manca.push('vincoli')}for(const k of ['limiti','compDate','post'])if(x[k]&&!isO(x[k])){delete x[k];manca.push(k)}
+    if(manca.length)fix.push(`${chi}: da ricontrollare ${manca.join(', ')}`)}
+  if(!isO(d.plan)){d.plan={};fix.push('Il piano dei turni mancava: ora è vuoto')}
+  let celle=0;for(const p in d.plan){if(!isO(d.plan[p])){delete d.plan[p];celle++;continue}for(const g in d.plan[p])if(!data(g)||!isO(d.plan[p][g])){delete d.plan[p][g];celle++}}
+  if(celle)fix.push(`Piano: celle illeggibili tolte: ${celle}`);
+  for(const [k,n,buona] of [['absences','Assenze',x=>data(x.from)&&data(x.to)],['wishes','Esigenze',x=>data(x.date)]]){
+    if(!isA(d[k])){d[k]=[];fix.push(n+': l\'elenco mancava, ora è vuoto');continue}
+    const q=d[k].length;d[k]=d[k].filter(x=>isO(x)&&x.pid&&buona(x));if(d[k].length<q)fix.push(`${n}: righe illeggibili tolte: ${q-d[k].length}`)}
+  for(const k of ['overrides','status','rot','quote','appr','genLog'])if(!isO(d[k]))d[k]={};
+  for(const k of ['swaps','cambiEmail'])d[k]=isA(d[k])?d[k].filter(isO):[];
+  if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(d.month||''))d.month=new Date().toISOString().slice(0,7);
+  return{fix}}
+/** Finestra di avviso separata dalle altre: non chiude e non sostituisce una scheda aperta. */
+function avviso(html){document.getElementById('avviso')?.remove();const b=document.createElement('div');b.id='avviso';b.className='modal open';b.style.zIndex=90;b.innerHTML=`<div class="box">${html}</div>`;document.body.appendChild(b);return b}
+function avvisoDati(titolo,testo,voci,txt,nome){const b=avviso(`<h3>${esc(titolo)}</h3><p>${esc(testo)}</p>${voci.length?`<ul>${voci.slice(0,12).map(v=>`<li>${esc(v)}</li>`).join('')}${voci.length>12?`<li>e altre ${voci.length-12}</li>`:''}</ul>`:''}
+   <div class="bar"><button id="avOrig">Scarica l'originale</button><span style="flex:1"></span><button class="pri" id="avOk">Ho capito</button></div>`);
+  b.querySelector('#avOrig').onclick=()=>scarica(txt,nome.replace(/\.json$/i,'')+'_originale.json');b.querySelector('#avOk').onclick=()=>b.remove()}
+const avvisoRotto=(nome,err,txt)=>avvisoDati('Il file non si può aprire',`${nome}: ${err}. Il file non è stato modificato. Apri una copia giornaliera da 💾 → Apri un file esistente.`,[],txt,nome);
+const avvisoRiparato=(nome,fix,txt)=>avvisoDati('I dati erano incompleti',`${nome}: i dati si sono aperti, ma alcune parti mancavano o erano illeggibili. Controllale prima di continuare: al prossimo salvataggio questa versione prende il posto dell'originale. Se manca troppo, apri una copia giornaliera.`,fix,txt,nome);
 function applyData(d){S.hist=[];for(const k of DATA_KEYS)if(k in d)S[k]=d[k];S.genLog=d.genLog||{};S.swaps=S.swaps||[];S.rot=S.rot||{};S.quote=S.quote||{};S.appr=S.appr||{};S.cambiEmail=S.cambiEmail||[];
   for(const x of S.cfg.assenze)if(['R','S'].includes(x.cod)&&x.pubblico===undefined)x.pubblico=true;migrateCfg();index()}
 function save(){if(window.__wiped)return;FS.ver++;FS.json=JSON.stringify(payload());
-  try{localStorage.setItem(LS_KEY,FS.json);FS.lsErr=null}catch(e){if(!FS.lsErr)toast(FS.file?'Lo spazio del browser è pieno: i dati restano salvati nel file.':'Lo spazio del browser è pieno e non c\'è un file collegato: collega un file (💾) per non perdere le modifiche.',!FS.file);FS.lsErr=e.message||'spazio pieno'}
+  try{localStorage.setItem(LS_KEY,cacheTxt(FS.json,FS.base));FS.lsErr=null}catch(e){if(!FS.lsErr)toast(FS.file?'Lo spazio del browser è pieno: i dati restano salvati nel file.':'Lo spazio del browser è pieno e non c\'è un file collegato: collega un file (💾) per non perdere le modifiche.',!FS.file);FS.lsErr=e.message||'spazio pieno'}
   FS.dirty=true;clearTimeout(FS.timer);FS.timer=setTimeout(flush,1500);saveBadge()}
-function load(){try{const o=JSON.parse(localStorage.getItem(LS_KEY)||'null');const d=tooNew(o)?null:unwrap(o);if(d){applyData(d);return true}}catch(e){}return false}
-async function flush(){clearTimeout(FS.timer);if(!FS.file||FS.need){saveBadge();return}
+function load(){let txt=null;try{txt=localStorage.getItem(LS_KEY);const o=JSON.parse(txt||'null');if(tooNew(o))return false;const d=unwrap(o);
+    if(d){const r=ripara(d);if(!r.err){applyData(d);FS.base=o.base??null;if(r.fix.length)FS.rotto={txt,fix:r.fix};return true}}}catch(e){}
+  if(txt&&txt!=='null')FS.rotto={txt,fix:null};return false}
+/** Copia nel browser. "base" dice da quale salvataggio del file si è partiti: se è uguale a "salvato" non c'è niente in sospeso. */
+const cacheTxt=(json,base)=>'{"base":'+JSON.stringify(base)+','+json.slice(1);
+/** Confronto dei dati senza il mese aperto: sfogliare i mesi non è una modifica. */
+const firma=d=>d?JSON.stringify({...d,month:null}):'';
+const firmaTxt=t=>{try{return firma(unwrap(JSON.parse(t)))}catch(e){return''}};
+/** Un salvataggio alla volta tra le finestre dello stesso browser. Se il blocco non c'è o non si libera, si salva lo stesso. */
+async function inEsclusiva(f){let via=false;const g=()=>{via=true;return f()};
+  if(navigator.locks)try{return await navigator.locks.request('piano-turni-file',{signal:AbortSignal.timeout(5000)},g)}catch(e){if(via)throw e}
+  return via?undefined:g()}
+/** Il file e i dati dell'app ora coincidono. */
+function allineato(txt,salvato,f){FS.baseTxt=txt;FS.base=salvato||null;FS.myTxt=JSON.stringify(payload());FS.mtime=f?.lastModified||0;FS.conflict=null}
+/** Carica nell'app il contenuto del file (o), letto come txt. mese: tiene il mese che si sta guardando. */
+function adotta(o,txt,f,mese){const d=unwrap(o),r=d?ripara(d):{err:'non contiene dati dei turni'};if(r.err){avvisoRotto(FS.file.name,r.err,txt);return false}
+  const m=S.month;applyData(d);if(mese)S.month=m;S.sel=null;closePicker();clearTimeout(FS.timer);FS.json=null;FS.dirty=false;FS.lastErr=null;FS.last=new Date(o.salvato||f?.lastModified||Date.now());
+  allineato(txt,o.salvato,f);try{localStorage.setItem(LS_KEY,cacheTxt(JSON.stringify(payload()).replace(/"salvato":"[^"]*"/,()=>'"salvato":'+JSON.stringify(o.salvato||'')),o.salvato||''))}catch(e){}
+  if(r.fix.length)avvisoRiparato(FS.file.name,r.fix,txt);saveBadge();return true}
+const finestraAperta=()=>$('#modal').classList.contains('open')||!!document.getElementById('avviso');
+/** Tornando sull'app: se il file è stato salvato altrove e qui non c'è niente in sospeso, si carica la versione nuova. */
+async function controllaFile(){const occupato=()=>!FS.file||FS.need||FS.conflict||FS.dirty||FS.busy||FS.baseTxt===null||finestraAperta()||/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName||'');
+  if(occupato())return;try{const f=await FS.file.getFile();if(f.lastModified===FS.mtime)return;const txt=await f.text();if(occupato())return;
+    if(txt===FS.baseTxt||!txt.trim()){FS.mtime=f.lastModified;return}
+    const o=JSON.parse(txt);if(tooNew(o)||!unwrap(o))return;if(firma(unwrap(o))===firmaTxt(FS.baseTxt)){FS.baseTxt=txt;FS.base=o.salvato||null;FS.mtime=f.lastModified;return}
+    if(adotta(o,txt,f,true)){render();toast('Caricate le modifiche salvate da un\'altra finestra o da un altro computer')}}catch(e){}}
+window.addEventListener('focus',()=>controllaFile());
+/** Il file è cambiato altrove e anche qui ci sono modifiche: decide la caposala. La versione scartata si scarica sempre. */
+function conflitto(o,txt){FS.conflict={o,txt};clearTimeout(FS.timer);saveBadge();schermataConflitto()}
+function schermataConflitto(){const c=FS.conflict;if(!c)return;const q=c.o.salvato?new Date(c.o.salvato).toLocaleString('it-IT'):'data sconosciuta';
+  const b=avviso(`<h3>Il file è stato modificato altrove</h3><p><b>${esc(FS.file.name)}</b> è stato salvato da un'altra finestra o da un altro computer (${esc(q)}). Anche qui ci sono modifiche, quindi il salvataggio è fermo: scegli quale versione tenere.</p>
+   <p class="muted">Le due versioni non si uniscono da sole. Quella che non scegli viene scaricata come copia: non si perde niente.</p>
+   <div style="display:flex;flex-direction:column;gap:8px"><button class="pri" id="cfFile">Apri la versione del file e scarica una copia della mia</button><button id="cfMia">Tieni la mia versione e scarica una copia di quella del file</button><button id="cfDopo">Decido dopo</button></div>`);
+  b.querySelector('#cfDopo').onclick=()=>{b.remove();toast('Finché non scegli, le modifiche restano solo nel browser. Clicca 💾 in alto.',true)};
+  b.querySelector('#cfFile').onclick=()=>risolvi('file');b.querySelector('#cfMia').onclick=()=>risolvi('mia')}
+async function risolvi(k){const c=FS.conflict;if(!c)return;const g=new Date(),ora=`${g.getFullYear()}-${pad(g.getMonth()+1)}-${pad(g.getDate())}_${pad(g.getHours())}-${pad(g.getMinutes())}`;
+  try{const f=await FS.file.getFile(),txt=await f.text(),o=JSON.parse(txt);if(tooNew(o)||!unwrap(o))throw new Error('il file ora non si legge');
+    if(k==='file'){const mia=JSON.stringify(payload(),null,1);if(!adotta(o,txt,f,true))return;scarica(mia,`${baseName()}_mie_modifiche_${ora}.json`);$('#modal').classList.remove('open');if(!document.querySelector('#avviso #avOk'))document.getElementById('avviso')?.remove();render();toast('Aperta la versione del file. Le tue modifiche sono nella copia scaricata')}
+    else{scarica(txt,`${baseName()}_altra_versione_${ora}.json`);FS.baseTxt=txt;FS.base=o.salvato||null;FS.conflict=null;document.getElementById('avviso')?.remove();save();await flush();if(!FS.dirty)toast('Salvata la tua versione. L\'altra è nella copia scaricata')}
+  }catch(e){toast('Non riuscito: '+((e&&e.message)||e)+'. Le modifiche restano nel browser.',true)}}
+async function flush(){clearTimeout(FS.timer);if(!FS.file||FS.need||FS.conflict){saveBadge();return}
   if(FS.busy){FS.timer=setTimeout(flush,400);return}
   FS.busy=true;const v=FS.ver,json=FS.json||JSON.stringify(payload());
-  try{const w=await FS.file.createWritable();await w.write(json);await w.close();FS.last=new Date();FS.lastErr=null;if(FS.ver===v)FS.dirty=false;else FS.timer=setTimeout(flush,400);await dailyBackup(json)}
+  try{const scritto=await inEsclusiva(async()=>{
+      // prima di scrivere si rilegge il file: se è cambiato altrove non lo si sovrascrive
+      if(FS.baseTxt!==null){const f=await FS.file.getFile(),cur=await f.text();
+        if(cur.trim()&&cur!==FS.baseTxt){let o=null;try{o=JSON.parse(cur)}catch(e){}
+          if(tooNew(o))throw new Error(TOO_NEW_MSG(FS.file.name));
+          if(unwrap(o)&&firma(unwrap(o))!==firmaTxt(FS.baseTxt)&&firma(unwrap(o))!==firmaTxt(json)){
+            if(firmaTxt(json)!==firmaTxt(FS.myTxt)){conflitto(o,cur);return false}
+            if(FS.ver!==v||finestraAperta()){FS.timer=setTimeout(flush,2000);return false}
+            if(adotta(o,cur,f,true)){render();toast('Caricate le modifiche salvate da un\'altra finestra o da un altro computer')}return false}}}
+      const w=await FS.file.createWritable();await w.write(json);await w.close();return true});
+    if(scritto){const s=JSON.parse(json).salvato;FS.last=new Date();FS.lastErr=null;FS.baseTxt=json;FS.myTxt=json;FS.base=s;
+      if(FS.ver===v){FS.dirty=false;try{localStorage.setItem(LS_KEY,cacheTxt(json,s))}catch(e){}}else FS.timer=setTimeout(flush,400);await dailyBackup(json)}}
   catch(e){FS.lastErr=(e&&e.message)||String(e);if(e&&e.name==='NotAllowedError')FS.need=true;toast('Salvataggio nel file non riuscito: '+FS.lastErr+'. Le modifiche restano nel browser; clicca 💾.',true)}
   finally{FS.busy=false;saveBadge()}}
 const baseName=()=>(FS.file?.name||'Turni.json').replace(/\.json$/i,'');
@@ -457,21 +552,25 @@ const IDB={open(){return new Promise((res,rej)=>{const r=indexedDB.open('turni-d
   async set(k,v){try{const db=await this.open();await new Promise(res=>{const t=db.transaction('h','readwrite');if(v)t.objectStore('h').put(v,k);else t.objectStore('h').delete(k);t.oncomplete=res;t.onerror=res})}catch(e){}}};
 /** Legge il file collegato. Se il browser ha una versione più recente (es. il file non era raggiungibile), chiede quale tenere. */
 async function readLinked(force){const f=await FS.file.getFile(),txt=await f.text();
-  if(!txt.trim()){FS.need=false;save();await flush();return true}
-  let o;try{o=JSON.parse(txt)}catch(e){FS.lastErr='il file non è un salvataggio valido';toast('Il file '+FS.file.name+' non è un salvataggio dei turni valido',true);if(!force){FS.file=null;await IDB.set('file',null)}return false}
-  if(tooNew(o)){toast(TOO_NEW_MSG(FS.file.name),true);if(!force){FS.file=null;await IDB.set('file',null)}return false}
-  const d=unwrap(o);if(!d){toast('Il file '+FS.file.name+' non contiene dati dei turni',true);if(!force){FS.file=null;await IDB.set('file',null)}return false}
+  if(!txt.trim()){FS.need=false;FS.baseTxt=null;FS.conflict=null;save();await flush();return true}
+  const scarta=async()=>{if(!force){FS.file=null;await IDB.set('file',null);saveBadge()}return false};
+  let o;try{o=JSON.parse(txt)}catch(e){FS.lastErr='il file non è un salvataggio valido';avvisoRotto(FS.file.name,'il file è incompleto o non è un salvataggio dei turni',txt);return scarta()}
+  if(tooNew(o)){toast(TOO_NEW_MSG(FS.file.name),true);return scarta()}
+  const d=unwrap(o);if(!d){avvisoRotto(FS.file.name,'il file non contiene dati dei turni',txt);return scarta()}
   let cache=null;try{cache=JSON.parse(localStorage.getItem(LS_KEY)||'null')}catch(e){}
-  const fileT=o.salvato||new Date(f.lastModified).toISOString(),cacheT=cache?.salvato||'';
+  const fileT=o.salvato||new Date(f.lastModified).toISOString(),cacheT=cache?.salvato||'',diversi=!force&&!!unwrap(cache)&&firma(unwrap(cache))!==firma(d);
+  const sospese=diversi&&cache.base!==undefined&&cache.base!==null&&cache.base!==cache.salvato;   // modifiche nel browser mai arrivate nel file
   FS.need=false;
-  if(!force&&cache&&cacheT>fileT&&JSON.stringify(unwrap(cache))!==JSON.stringify(d)&&confirm(`Nel browser c'è una versione più recente (${new Date(cacheT).toLocaleString('it-IT')}) di quella nel file ${FS.file.name} (${new Date(fileT).toLocaleString('it-IT')}).\n\nOK = tieni la versione più recente del browser e aggiorna il file\nAnnulla = usa il file`)){save();await flush()}
-  else{applyData(d);try{localStorage.setItem(LS_KEY,txt)}catch(e){}FS.dirty=false;FS.last=new Date(f.lastModified)}
+  if(sospese&&cache.base!==o.salvato){FS.baseTxt=txt;FS.dirty=true;conflitto(o,txt);render();return true}
+  if(diversi&&cacheT>fileT&&confirm(`Nel browser c'è una versione più recente (${new Date(cacheT).toLocaleString('it-IT')}) di quella nel file ${FS.file.name} (${new Date(fileT).toLocaleString('it-IT')}).\n\nOK = tieni la versione più recente del browser e aggiorna il file\nAnnulla = usa il file`)){FS.baseTxt=txt;FS.base=o.salvato||null;FS.conflict=null;save();await flush()}
+  else if(!adotta(o,txt,f))return scarta();
   if(!FS.need)await dailyBackup(txt);render();return true}
-async function startStore(){if(!FS.supported){saveBadge();if(FS.firstRun)setupScreen();return}
+async function startStore(){if(!FS.supported){saveBadge();if(FS.firstRun)setupScreen();const x=FS.rotto;if(x)avvisoDati('La copia nel browser è danneggiata',x.fix?'Alcune parti mancavano o erano illeggibili: controllale.':'I dati conservati in questo browser non si leggono. Carica l\'ultima copia scaricata.',x.fix||[],x.txt,'copia_browser');return}
   FS.file=await IDB.get('file');FS.dir=await IDB.get('dir');
   if(FS.file){let p='prompt';try{p=await FS.file.queryPermission({mode:'readwrite'})}catch(e){}
-    if(p==='granted')await readLinked();else FS.need=true}
-  saveBadge();if(FS.firstRun)setupScreen();else if(FS.need)startScreen()}
+    if(p==='granted')try{await readLinked()}catch(e){FS.lastErr=(e&&e.message)||String(e);FS.need=true}else FS.need=true}
+  saveBadge();if(FS.need)startScreen();else if(FS.firstRun&&!FS.file)setupScreen();
+  if(FS.rotto&&!FS.file){const x=FS.rotto;if(x.fix)avvisoRiparato('La copia nel browser',x.fix,x.txt);else avvisoDati('La copia nel browser è danneggiata','I dati conservati in questo browser non si leggono. Apri il file dei turni o una copia giornaliera.',[],x.txt,'copia_browser')}FS.rotto=null}
 /** All'apertura, se il browser non ricorda il permesso: un solo pulsante per continuare con lo stesso file. */
 /** Primo avvio: niente dati. Si apre il file dei turni oppure si crea un reparto nuovo. */
 /** Prima schermata del sito: installare l'app con un clic. Il browser avvisa che si può installare dopo qualche istante;
@@ -519,36 +618,41 @@ async function reconnect(){try{if(await FS.file.requestPermission({mode:'readwri
     await readLinked();toast('File '+FS.file.name+' collegato')}catch(e){toast('Il file non si apre: '+((e&&e.message)||e)+'. Sceglilo di nuovo da 💾.',true)}}
 const jsonTypes=[{description:'Turni (JSON)',accept:{'application/json':['.json']}}];
 const slug=()=>(S.cfg?.struttura||'reparto').replace(/[^\w]+/g,'_').replace(/^_|_$/g,'').slice(0,30);
-async function newFile(){try{const h=await showSaveFilePicker({suggestedName:`Turni_${slug()}.json`,types:jsonTypes});FS.file=h;await IDB.set('file',h);FS.need=false;FS.lastErr=null;save();await flush();
+async function newFile(){try{const h=await showSaveFilePicker({suggestedName:`Turni_${slug()}.json`,types:jsonTypes});FS.file=h;await IDB.set('file',h);FS.need=false;FS.lastErr=null;FS.baseTxt=null;FS.conflict=null;save();await flush();
     toast('Da ora ogni modifica si salva in '+h.name);filePanel()}catch(e){if(e&&e.name!=='AbortError')toast('Non riuscito: '+e.message,true)}}
 async function openFile(){
+  if(FS.conflict)return schermataConflitto();
   // nessuna conferma prima della scelta: una finestra di conferma fa perdere a Chrome il clic e la scelta del file viene rifiutata
   let h;try{[h]=await showOpenFilePicker({types:jsonTypes})}catch(e){if(e&&e.name!=='AbortError')toast('Non riuscito: '+e.message,true);return}
   let perm='prompt';try{perm=await h.requestPermission({mode:'readwrite'})}catch(e){}
   if(FS.file&&FS.dirty&&!FS.need){try{await flush()}catch(e){}}   // le modifiche al file attuale non si perdono
-  try{const prev=FS.file;FS.file=h;FS.lastErr=null;if(!await readLinked(true)){FS.file=prev;return}await IDB.set('file',h)}catch(e){toast('Il file non si apre: '+((e&&e.message)||e),true);return}
+  const prev=FS.file;try{FS.file=h;FS.lastErr=null;if(!await readLinked(true)){FS.file=prev;FS.lastErr=null;saveBadge();return}await IDB.set('file',h)}catch(e){FS.file=prev;saveBadge();toast('Il file non si apre: '+((e&&e.message)||e),true);return}
   if(perm!=='granted'){FS.need=true;saveBadge();toast('File aperto. Per salvare le modifiche nel file clicca il pulsante giallo "Riapri il file" in alto.')}
   else toast('Da ora ogni modifica si salva in '+h.name);
   filePanel()}
 async function chooseDir(){try{const h=await showDirectoryPicker({mode:'readwrite'});FS.dir=h;await IDB.set('dir',h);setMeta({backup:''});FS.needDir=false;await dailyBackup(FS.json||JSON.stringify(payload()));toast('Copie giornaliere nella cartella '+h.name);filePanel()}
   catch(e){if(e&&e.name!=='AbortError')toast('Non riuscito: '+e.message,true)}}
-function downloadCopy(){const blob=new Blob([JSON.stringify(payload(),null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);
-  a.download=`Turni_${slug()}_${new Date().toISOString().slice(0,10)}.json`;document.body.appendChild(a);a.click();a.remove();setMeta({download:new Date().toISOString()});saveBadge();toast('Copia scaricata')}
+function scaricaBlob(blob,nome){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nome;document.body.appendChild(a);a.click();a.remove()}
+const scarica=(txt,nome)=>scaricaBlob(new Blob([txt],{type:'application/json'}),nome);
+function downloadCopy(){const blob=new Blob([JSON.stringify(payload(),null,1)],{type:'application/json'});scaricaBlob(blob,`Turni_${slug()}_${new Date().toISOString().slice(0,10)}.json`);setMeta({download:new Date().toISOString()});saveBadge();toast('Copia scaricata')}
 function uploadCopy(){const i=document.createElement('input');i.type='file';i.accept='.json,application/json';
-  i.onchange=async()=>{const f=i.files[0];if(!f)return;let o;try{o=JSON.parse(await f.text())}catch(e){return toast('Il file non è un salvataggio valido',true)}
+  i.onchange=async()=>{const f=i.files[0];if(!f)return;let o;const txt=await f.text();try{o=JSON.parse(txt)}catch(e){return toast('Il file non è un salvataggio valido',true)}
     if(tooNew(o))return toast(TOO_NEW_MSG(f.name),true);
     const d=unwrap(o);if(!d)return toast('Il file non contiene dati dei turni',true);
+    const r=ripara(d);if(r.err)return avvisoRotto(f.name,r.err,txt);
     if(!confirm(`Sostituire i dati attuali con quelli di ${f.name}${o.salvato?' (salvati il '+new Date(o.salvato).toLocaleString('it-IT')+')':''}?`))return;
-    applyData(d);save();render();$('#modal').classList.remove('open');toast('Dati caricati da '+f.name)};i.click()}
+    applyData(d);save();render();$('#modal').classList.remove('open');toast('Dati caricati da '+f.name);if(r.fix.length)avvisoRiparato(f.name,r.fix,txt)};i.click()}
 /** Nome del file aperto, sempre visibile in alto. Un clic apre la finestra 💾. */
 function fileBadge(){const n=$('#fileName');if(!n)return;n.textContent='📄 '+(FS.file?FS.file.name:'nessun file');n.title=FS.file?`File aperto: ${FS.file.name}`:'Nessun file collegato: i dati sono solo in questo browser';n.onclick=()=>$('#bFile').click()}
 function saveBadge(){fileBadge();const b=$('#bFile'),t=$('#saveSt');if(!b||!t)return;b.classList.remove('ko','warn');const hm=d=>d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
-  if(FS.file&&FS.need){t.textContent='Riapri il file';b.classList.add('warn');b.title=`Clic per dare il permesso di salvare in ${FS.file.name}`}
+  if(FS.file&&FS.conflict){t.textContent='Scegli la versione';b.classList.add('ko');b.title='Il file è stato modificato altrove: clicca per scegliere quale versione tenere'}
+  else if(FS.file&&FS.need){t.textContent='Riapri il file';b.classList.add('warn');b.title=`Clic per dare il permesso di salvare in ${FS.file.name}`}
   else if(FS.file&&FS.lastErr){t.textContent='Errore di salvataggio';b.classList.add('ko');b.title=FS.lastErr}
   else if(FS.file){t.textContent=FS.dirty?'Salvataggio…':FS.last?'Salvato alle '+hm(FS.last):'File collegato';b.title=`Dati in ${FS.file.name}${FS.dir?' · copie giornaliere in '+FS.dir.name+(FS.needDir?' (copia di oggi non fatta: apri 💾)':''):''}`}
   else{const dl=meta().download;t.textContent=FS.supported?'Solo nel browser':(dl&&Date.now()-Date.parse(dl)<864e5?'Copia scaricata oggi':'Scarica una copia');b.classList.add('warn');b.title='I dati sono solo nel browser: collega un file per non perderli'}}
 /** Toglie dal browser la copia dei dati, il file ricordato e la cartella delle copie. I file sul computer restano. */
 async function wipeBrowser(){
+  if(FS.conflict)return schermataConflitto();
   if(!confirm('Cancellare dal browser la copia dei dati e il file ricordato?\n\nI file .json sul computer restano come sono. L\'app si riapre vuota.'))return;
   if(FS.file&&FS.dirty&&!FS.need){try{await flush()}catch(e){}}
   clearTimeout(FS.timer);FS.file=null;FS.dir=null;FS.dirty=false;
@@ -580,10 +684,10 @@ function filePanel(){const box=$('#modalBox'),m=meta();
    <div class="bar"><span style="flex:1"></span><button id="fpClose">Chiudi</button></div>`;
   $('#modal').classList.add('open');const on=(id,f)=>{const el=$('#'+id);if(el)el.onclick=f};
   on('fpClose',()=>$('#modal').classList.remove('open'));on('fpNew',newFile);on('fpOpen',openFile);on('fpDir',chooseDir);on('fpRe',async()=>{await reconnect();filePanel()});
-  on('fpDetach',async()=>{if(!confirm('Scollegare il file? I dati restano nel file e nel browser, ma le nuove modifiche non andranno nel file.'))return;await flush();FS.file=null;await IDB.set('file',null);saveBadge();filePanel()});
+  on('fpDetach',async()=>{if(FS.conflict)return schermataConflitto();if(!confirm('Scollegare il file? I dati restano nel file e nel browser, ma le nuove modifiche non andranno nel file.'))return;await flush();FS.file=null;FS.baseTxt=null;FS.base=null;await IDB.set('file',null);saveBadge();filePanel()});
   on('fpNoDir',async()=>{FS.dir=null;await IDB.set('dir',null);saveBadge();filePanel()});on('fpDown',downloadCopy);on('fpWipe',wipeBrowser);on('fpInst',async()=>{if(!INSTALL)return;INSTALL.prompt();await INSTALL.userChoice;INSTALL=null;filePanel()});on('fpUp',uploadCopy)}
 window.addEventListener('beforeunload',e=>{if(FS.file&&!FS.need&&FS.dirty){flush();e.preventDefault();e.returnValue=''}});
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&FS.dirty)flush()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){if(FS.dirty)flush()}else controllaFile()});
 function snapshot(){S.hist.push(JSON.stringify({plan:S.plan,overrides:S.overrides,swaps:S.swaps}));if(S.hist.length>40)S.hist.shift()}
 function undo(){const h=S.hist.pop();if(!h)return toast('Niente da annullare');const x=JSON.parse(h);S.plan=x.plan;S.overrides=x.overrides;if(x.swaps)S.swaps=x.swaps;if(x.absences)S.absences=x.absences;if(x.assenze){S.cfg.assenze=x.assenze;index()}save();render();toast('Modifica annullata')}
 
@@ -1047,8 +1151,12 @@ const $=s=>document.querySelector(s);
 let ULTIMA_VISTA='';
 /** Ridisegna la scheda. Se scheda e mese non cambiano, la tabella e la pagina restano dove le ha lasciate la caposala. */
 function render(){const vista=S.tab+'|'+S.month,g0=vista===ULTIMA_VISTA?document.querySelector('#main .gridwrap'):null,pos=vista===ULTIMA_VISTA?{x:g0?.scrollLeft||0,y:g0?.scrollTop||0,py:window.scrollY}:null;
-  ULTIMA_VISTA=vista;disegna();
+  ULTIMA_VISTA=vista;
+  try{disegna()}catch(e){schermataErrore(e);return}
   if(pos){const g=document.querySelector('#main .gridwrap');if(g){g.scrollLeft=pos.x;g.scrollTop=pos.y}if(S.tab!=='mese'&&pos.py)window.scrollTo(0,pos.py)}}
+/** Se una scheda non si può disegnare si dice cosa fare, invece di lasciare lo schermo bianco. L'errore resta nella console. */
+function schermataErrore(e){ULTIMA_VISTA=null;$('#main').innerHTML=`<div class="card" id="errVista"><h3>Questa scheda non si può mostrare</h3><p>I dati non sono stati cancellati. Prova un'altra scheda o un altro mese; se non basta, scarica una copia dei dati e apri una copia giornaliera da 💾.</p>
+   <p class="muted tiny">Dettaglio da riportare nel Feedback: ${esc((e&&e.message)||e)}</p><button class="pri" id="errDown">Scarica una copia dei dati</button></div>`;$('#errDown').onclick=downloadCopy;setTimeout(()=>{throw e})}
 function disegna(){index();
   $('#unitName').textContent=`${S.cfg.struttura} · ${S.cfg.profilo}`;
   $('#mLabel').textContent=mLabel(S.month);
@@ -1159,7 +1267,7 @@ function openPicker(td){
   const opt=(cell,label,color)=>{const issues=explain(p,d,cell);const bad=issues.some(x=>x.grav==='b');return `<button data-c="${esc(cell.c)}" data-a="${cell.a||''}" style="border-left-color:${color};${bad?'opacity:.55':''}" title="${esc(issues.map(x=>x.msg).join('\n')||'Nessun problema')}">${esc(label)}${bad?' ⚠':issues.length?' ·':''}</button>`};
   const curAl=validate().filter(x=>x.pid===p.id&&x.d===d);
   pk.innerHTML=`<div class="who">${esc(nameOf(p))} · ${fmtD(d)}</div>
-   <div class="tiny muted">${p.pct}% · ${p.comp.join(', ')||'nessuna competenza extra'}${p.noNotti?' · esonero notti':''}${p.pref?' · preferisce '+({M:'mattini',N:'notti'}[p.pref]):''}</div>
+   <div class="tiny muted">${p.pct}% · ${esc(p.comp.join(', '))||'nessuna competenza extra'}${p.noNotti?' · esonero notti':''}${p.pref?' · preferisce '+({M:'mattini',N:'notti'}[p.pref]):''}</div>
    ${curAl.length?`<div class="why">${curAl.map(x=>(x.acc?'✓ ':'⚠ ')+esc(x.msg)).join('<br>')}</div>`:cur?'<div class="why ok">Nessun problema su questa cella</div>':''}
    ${S.cfg.ambienti.filter(a=>p.ambienti.includes(a.id)||(cur&&cur.a===a.id)).map(a=>`<h4><span class="ambtag" style="background:${a.colore}"></span>${esc(a.nome)}</h4><div class="opts">${a.turni.map(t=>opt({c:t.cod,a:a.id,src:'man'},t.cod,a.colore)).join('')}</div>`).join('')}
    <h4>Assenze e riposi</h4><div class="opts">${S.cfg.assenze.filter(x=>!x.removed).map(x=>`<button data-c="${esc(x.cod)}" style="border-left-color:${x.colore==='#ffffff'?'#ccc':x.colore}" title="${esc(x.nome)}">${esc(x.cod==='S'?'\\':x.cod)}</button>`).join('')}</div>
@@ -1334,7 +1442,7 @@ function vPersona(m,al){
   const mine=al.filter(x=>x.pid===p.id);
   m.innerHTML=`
   <div class="bar"><select id="pSel">${S.staff.map(x=>`<option value="${x.id}" ${x.id===p.id?'selected':''}>${esc(nameOf(x))}</option>`).join('')}</select>
-   <span class="muted">${p.profilo} · ${p.pct}% · competenze: ${p.comp.join(', ')||'—'} · servizi: ${p.ambienti.map(a=>A[a]?.nome).join(', ')}${p.noNotti?' · esonero notti':''}${p.pref?' · preferisce '+({M:'mattini',N:'notti'}[p.pref]):''}</span></div>
+   <span class="muted">${esc(p.profilo)} · ${esc(p.pct)}% · competenze: ${esc(p.comp.join(', '))||'—'} · servizi: ${esc(p.ambienti.map(a=>A[a]?.nome).filter(Boolean).join(', '))}${p.noNotti?' · esonero notti':''}${p.pref?' · preferisce '+({M:'mattini',N:'notti'}[p.pref]):''}</span></div>
   <div class="kpis"><div><b>${st.ore}</b><span>ore su ${contratto(p)} (${delta>0?'+':''}${delta})</span></div><div><b>${st.notti}</b><span>notti (max ${R('nottiMese').v})</span></div><div><b>${weCount(S.month)-st.weN}</b><span>fine settimana liberi su ${weCount(S.month)} (min. ${R('weekend').v})</span></div><div><b>${st.fest}</b><span>festivi lavorati</span></div><div><b>${Object.entries(st.abs).filter(([k])=>!['R','S'].includes(k)).map(([k,v])=>v+' '+k).join(', ')||'—'}</b><span>assenze</span></div></div>
   <div class="row"><div class="card"><h3>${mLabel(S.month)}</h3><div class="cal">${['lun','mar','mer','gio','ven','sab','dom'].map(x=>`<div class="h">${x}</div>`).join('')}${'<div></div>'.repeat(lead)}
    ${days.map(d=>{const c=getC(p.id,d),t=turnoOf(c),a=t?A[t.amb]:null,ab=!t&&c?AB[c.c]:null;return `<div class="d ${isHol(d)?'hol':isFest(d)?'we':''}" style="${ab&&ab.colore!=='#ffffff'?'background:'+ab.colore:''}"><b>${Number(d.slice(8))}</b>${S.wishes.some(w=>w.pid===p.id&&w.date===d)?' <span title="esigenza" style="color:var(--info)">●</span>':''}<span class="s">${esc(c?(c.c==='S'?'\\':c.c):'')}</span><span class="tiny muted">${t?esc(a.nome)+' '+t.inizio+'-'+t.fine:ab?esc(ab.nome):''}</span>${a?`<span class="a" style="background:${a.colore}"></span>`:''}</div>`}).join('')}</div></div>
@@ -1714,7 +1822,7 @@ function vImpostazioni(m){const c=S.cfg;
     <table class="tb" style="margin-top:8px"><tr><th>Codice turno</th><th>Nome</th><th>Inizio</th><th>Fine</th><th>Ore</th><th title="In quali giorni si usa questo turno">Giorni</th><th title="Numero minimo di persone in questo turno">Persone minime<br><span class="tiny muted">lun–ven</span></th><th title="Numero minimo di persone in questo turno">Persone minime<br><span class="tiny muted">sab, dom e festivi</span></th><th title="Facoltativo: il generatore non supera questo numero (vuoto = nessun limite)">Massimo<br><span class="tiny muted">lun–ven</span></th><th title="Facoltativo: il generatore non supera questo numero (vuoto = nessun limite)">Massimo<br><span class="tiny muted">sab, dom e festivi</span></th><th></th></tr>
     ${a.turni.map((t,ti)=>`<tr><td><input data-t="${ai}|${ti}" data-k="cod" value="${esc(t.cod)}" size="6"></td><td><input data-t="${ai}|${ti}" data-k="nome" value="${esc(t.nome)}" size="12"></td><td><input type="time" data-t="${ai}|${ti}" data-k="inizio" value="${t.inizio}"></td><td><input type="time" data-t="${ai}|${ti}" data-k="fine" value="${t.fine}"> <input type="color" data-t="${ai}|${ti}" data-k="colore" value="${t.colore||'#cccccc'}" title="Colore del turno"></td><td><input type="number" step="0.01" data-t="${ai}|${ti}" data-k="ore" value="${t.ore}" style="width:64px"></td>
      <td><select data-t="${ai}|${ti}" data-k="giorni">${[['tutti','tutti i giorni'],['feriali','solo feriali'],['festivi','solo sab, dom e festivi']].map(([k,l])=>`<option value="${k}" ${(t.giorni||'tutti')===k?'selected':''}>${l}</option>`).join('')}</select></td>
-     <td>${t.giorni==='festivi'?'<span class="muted" title="Turno solo per sabato, domenica e festivi">—</span>':`<input type="number" min="0" data-fab="${ai}|${t.cod}|feriale" value="${a.fabbisogno.feriale?.[t.cod]||0}" style="width:56px">`}</td><td>${t.giorni==='feriali'?'<span class="muted" title="Turno solo per i feriali">—</span>':`<input type="number" min="0" data-fab="${ai}|${t.cod}|festivo" value="${a.fabbisogno.festivo?.[t.cod]||0}" style="width:56px">`}</td>${['feriale','festivo'].map(ft=>`<td>${(t.giorni==='festivi'&&ft==='feriale')||(t.giorni==='feriali'&&ft==='festivo')?'<span class="muted">—</span>':`<input type="number" min="0" data-fabmax="${ai}|${t.cod}|${ft}" value="${a.fabbisognoMax?.[ft]?.[t.cod]??''}" placeholder="—" style="width:56px">`}</td>`).join('')}<td><button data-delt="${ai}|${ti}">✕</button></td></tr>`).join('')}</table>
+     <td>${t.giorni==='festivi'?'<span class="muted" title="Turno solo per sabato, domenica e festivi">—</span>':`<input type="number" min="0" data-fab="${ai}|${esc(t.cod)}|feriale" value="${a.fabbisogno.feriale?.[t.cod]||0}" style="width:56px">`}</td><td>${t.giorni==='feriali'?'<span class="muted" title="Turno solo per i feriali">—</span>':`<input type="number" min="0" data-fab="${ai}|${esc(t.cod)}|festivo" value="${a.fabbisogno.festivo?.[t.cod]||0}" style="width:56px">`}</td>${['feriale','festivo'].map(ft=>`<td>${(t.giorni==='festivi'&&ft==='feriale')||(t.giorni==='feriali'&&ft==='festivo')?'<span class="muted">—</span>':`<input type="number" min="0" data-fabmax="${ai}|${esc(t.cod)}|${ft}" value="${a.fabbisognoMax?.[ft]?.[t.cod]??''}" placeholder="—" style="width:56px">`}</td>`).join('')}<td><button data-delt="${ai}|${ti}">✕</button></td></tr>`).join('')}</table>
     <button data-addt="${ai}" style="margin-top:6px">+ Turno</button></div>`;
   m.innerHTML=`
   <div class="card"><h3>Struttura</h3><div class="form"><label>Nome<input data-cfg="struttura" value="${esc(c.struttura)}" size="34"></label><label>Profilo<input data-cfg="profilo" value="${esc(c.profilo)}"></label><label>Ore per giorno feriale al 100%<input type="number" step="0.01" data-cfg="oreGiorno" value="${c.oreGiorno??7.2}" style="width:64px"></label><label>Ore dovute in ${mLabel(S.month)} al 100%<span class="ro">${Math.round((c.oreGiorno??7.2)*feriali(S.month)*100)/100} (${feriali(S.month)} giorni feriali)</span></label><label>Tolleranza saldo ore (±)<input type="number" step="0.5" data-cfg="tolleranzaOre" value="${c.tolleranzaOre}" style="width:64px"></label></div>
@@ -2077,7 +2185,7 @@ $('#bExport').onclick=()=>exportXls();$('#bPrint').onclick=()=>printTurni();$('#
 $('#modal').onclick=e=>{if(e.target.id==='modal')$('#modal').classList.remove('open')};
 document.addEventListener('click',e=>{if(!e.target.closest('#picker')&&!e.target.closest('td.c'))closePicker()});
 if(!load()){blankState();FS.firstRun=true}S.swaps=S.swaps||[];S.quote=S.quote||{};S.cambiEmail=S.cambiEmail||[];migrateCfg();index();render();saveBadge();startStore();
-$('#bFile').onclick=()=>FS.file&&FS.need?reconnect():filePanel();
+$('#bFile').onclick=()=>FS.conflict?schermataConflitto():FS.file&&FS.need?reconnect():filePanel();
 </script>
 </body>
 </html>

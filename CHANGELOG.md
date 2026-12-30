@@ -2,6 +2,14 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/). Versioni: [SemVer](https://semver.org/lang/it/).
 
+## [1.0.3] - 2026-12-30
+
+### Corretto
+- Stesso file aperto in due finestre o su due computer: chi salva per secondo non cancella più le modifiche dell'altro. L'app se ne accorge, chiede quale versione tenere e scarica una copia dell'altra. Se da una parte non ci sono modifiche, carica da sola la versione più recente.
+- File incompleto o rovinato: niente più schermo bianco. L'app completa ciò che può, elenca che cosa ricontrollare e permette di scaricare l'originale; se il file non è utilizzabile lo dice e non lo modifica.
+- Se una scheda non si può mostrare compare una spiegazione, con il pulsante per scaricare i dati.
+- I testi letti dal file (nomi dei servizi, competenze, codici dei turni) non vengono mai interpretati come HTML.
+
 ## [1.0.2] - 2026-12-28
 
 ### Aggiunto
